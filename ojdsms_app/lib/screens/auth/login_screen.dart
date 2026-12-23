@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth_provider.dart';
 import '../../services/theme_provider.dart';
@@ -133,33 +134,40 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 60,
+                  height: 60,
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
                   alignment: Alignment.center,
-                  child: Text('OJD', style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 18)),
+                  child: Text('SJ', style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: -0.6)),
                 ),
                 const SizedBox(height: 22),
                 const Text(
-                  'OJD SMS ERP',
-                  style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                  'StudyJack',
+                  style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -0.7),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Academic, Student, Batch, Fee & Portal Management across macOS, iOS, Windows, and Android.',
+                  'Next-gen Academic, Student, Batch, Fee & Exam Portal across Android phones and Windows desktops.',
                   style: TextStyle(color: Colors.white.withOpacity(0.84), fontSize: 14.5, height: 1.5),
                 ),
                 const SizedBox(height: 24),
-                Wrap(
+                const Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: const [
-                    _HeroPill('Same MongoDB Backend'),
-                    _HeroPill('Role-Based Access'),
-                    _HeroPill('Live Sync'),
+                  children: [
+                    _HeroPill('Smart Attendance & Fees'),
+                    _HeroPill('Role-Based Portals'),
+                    _HeroPill('Instant Auto-Updates'),
                   ],
                 ),
               ],
@@ -189,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ? 'Reset Password'
                                           : _mode == 'candidate'
                                               ? 'Candidate Exam Login'
-                                              : 'Sign In to OJDSMS',
+                                              : 'Sign In to StudyJack',
                                   style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 4),
@@ -340,36 +348,71 @@ class _LoginScreenState extends State<LoginScreen> {
           );
 
           if (isWide) {
-            return Row(
-              children: [
-                Expanded(flex: 5, child: brandPanel),
-                Expanded(flex: 6, child: formPanel),
-              ],
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+              child: Row(
+                children: [
+                  Expanded(flex: 5, child: brandPanel),
+                  Expanded(flex: 6, child: formPanel),
+                ],
+              ),
             );
           }
-          return Column(
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: SafeArea(
-                  bottom: false,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [top, bot]),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.school_rounded, color: Colors.white, size: 28),
-                        SizedBox(width: 10),
-                        Text('OJD SMS ERP', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                      ],
-                    ),
+          final topInset = MediaQuery.paddingOf(context).top;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(20, topInset > 0 ? topInset + 14 : 20, 14, 18),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [top, bot]),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.14),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text('SJ', style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: -0.4)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('StudyJack', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.3)),
+                            Text('Smart Learning & ERP', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 11.5)),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Toggle theme',
+                        onPressed: theme.toggle,
+                        icon: Icon(
+                          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              Expanded(child: formPanel),
-            ],
+                Expanded(child: SafeArea(top: false, child: formPanel)),
+              ],
+            ),
           );
         },
       ),

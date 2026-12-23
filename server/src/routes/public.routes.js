@@ -6,8 +6,67 @@ import { getOrSetCache, invalidateCache } from '../utils/cache.js';
 import { normalizeBatchMode } from '../utils/batchAssignment.js';
 import { DEEP_COURSE_INCLUDE, formatCourseStructure, loadCourseStructure } from '../utils/courseStructure.js';
 import { isRazorpayConfigured } from '../utils/razorpay.js';
+import { env } from '../config/env.js';
 
 const router = express.Router();
+
+const buildAppUpdatePayload = (rawPlatform = 'android') => {
+  const cfg = env.appUpdate;
+  const p = String(rawPlatform || 'android').trim().toLowerCase();
+  const isWindows = p === 'windows' || p === 'windows-x64' || p === 'win32';
+  const platform = isWindows ? 'windows-x64' : 'android';
+
+  const downloadUrl = isWindows ? cfg.windowsExeUrl : cfg.androidApkUrl;
+  const sha256 = isWindows ? cfg.windowsExeSha256 : cfg.androidApkSha256;
+  const fileSize = isWindows ? cfg.windowsExeSize : cfg.androidApkSize;
+  const version = cfg.latestVersion || '1.0.2';
+  const notes = cfg.releaseNotes.length
+    ? cfg.releaseNotes
+    : [`${cfg.appName} v${version} is available with improvements and fixes.`];
+
+  return {
+    configured: Boolean(downloadUrl),
+    appName: cfg.appName,
+    platform,
+    version,
+    buildNumber: cfg.latestBuild,
+    mandatory: cfg.mandatory,
+    isSecurityUpdate: cfg.isSecurityUpdate,
+    minSupportedVersion: cfg.minSupportedVersion || null,
+    checkIntervalSeconds: cfg.checkIntervalSeconds,
+    releaseDate: cfg.releaseDate || new Date().toISOString(),
+    title: cfg.title || `${cfg.appName} v${version}`,
+    releaseNotes: notes,
+    downloadUrl,
+    sha256: sha256 || '',
+    fileSize: fileSize > 0 ? fileSize : 0,
+    fallbackManifestUrl: cfg.manifestUrl || '',
+    platforms: {
+      android: {
+        configured: Boolean(cfg.androidApkUrl),
+        downloadUrl: cfg.androidApkUrl,
+        sha256: cfg.androidApkSha256 || '',
+        fileSize: cfg.androidApkSize > 0 ? cfg.androidApkSize : 0,
+      },
+      windows: {
+        configured: Boolean(cfg.windowsExeUrl),
+        downloadUrl: cfg.windowsExeUrl,
+        sha256: cfg.windowsExeSha256 || '',
+        fileSize: cfg.windowsExeSize > 0 ? cfg.windowsExeSize : 0,
+      },
+    },
+  };
+};
+
+// Public env-driven app update endpoint (no cache so version bumps reach phones immediately)
+router.get(['/app-update', '/version'], (req, res) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+  });
+  res.json(buildAppUpdatePayload(req.query.platform));
+});
 
 router.get('/courses', asyncHandler(async (req, res) => {
   const category = String(req.query.category || '').trim();

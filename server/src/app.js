@@ -111,7 +111,9 @@ const api = express.Router();
 api.get(env.routes.health, (_req, res) =>
   res.json({
     status: 'ok',
-    service: 'ojdsms-prisma',
+    service: 'studyjack-api',
+    appName: env.appName,
+    appVersion: env.appUpdate.latestVersion,
     database: 'mongodb',
     sections: [
       'Auth & Candidate Portal',
@@ -186,7 +188,7 @@ const start = async () => {
   await connectDB();
   await seedInitialData();
   app.listen(env.port, () => {
-    console.log(`OJD SMS MongoDB/Mongoose API listening on http://localhost:${env.port}${env.apiBasePath}`);
+    console.log(`${env.appName} API listening on http://localhost:${env.port}${env.apiBasePath}`);
     warmLookupsCache();
   });
 };

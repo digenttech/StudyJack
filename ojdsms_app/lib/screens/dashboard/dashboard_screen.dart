@@ -47,7 +47,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final session = context.watch<AuthProvider>().session;
     if (_lastSession != session) {
       _lastSession = session;
-      _load(force: true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load(force: true);
+      });
     }
   }
 

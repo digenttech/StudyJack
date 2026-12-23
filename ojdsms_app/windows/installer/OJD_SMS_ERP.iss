@@ -1,21 +1,21 @@
-; OJD SMS ERP - Production Windows Installer (Inno Setup 6)
+; StudyJack - Production Windows Installer (Inno Setup 6)
 ; Build via:
-;   ISCC.exe /DAppVersion=1.0.0 /DBuildDir=..\..\build\windows\x64\runner\Release /DOutputDir=..\..\..\applications\windows OJD_SMS_ERP.iss
+;   ISCC.exe /DAppVersion=1.0.2 /DBuildDir=..\..\build\windows\x64\runner\Release /DOutputDir=..\..\..\applications\windows OJD_SMS_ERP.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.2"
 #endif
 
 #ifndef AppName
-  #define AppName "OJD SMS ERP"
+  #define AppName "StudyJack"
 #endif
 
 #ifndef AppExeName
-  #define AppExeName "OJD_SMS_ERP.exe"
+  #define AppExeName "StudyJack.exe"
 #endif
 
 #ifndef AppPublisher
-  #define AppPublisher "OJD IT Consulting Pvt. Ltd."
+  #define AppPublisher "StudyJack"
 #endif
 
 #ifndef BuildDir
@@ -37,7 +37,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
-AppComments=OJD SMS ERP Desktop Application
+AppComments=StudyJack Desktop Application
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -48,7 +48,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=OJD_SMS_ERP_Setup_{#AppVersion}
+OutputBaseFilename=StudyJack_Setup_{#AppVersion}
 SetupIconFile={#IconPath}
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}

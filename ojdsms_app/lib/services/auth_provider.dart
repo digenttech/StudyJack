@@ -18,30 +18,48 @@ class AuthProvider extends ChangeNotifier {
   String get session => _session;
   List<String> get sessions => _sessions;
 
-  Future<void> bootstrap() async {
-    _loading = true;
-    notifyListeners();
+  bool _localReady = false;
+
+  /// Fast local-only initialization (~5ms) so `runApp()` renders frame #1 immediately.
+  Future<void> initLocal() async {
+    if (_localReady) return;
+    _localReady = true;
     await _api.init();
     _session = _api.session;
+    // If no saved token, go straight to Login without waiting for any network request!
+    if (_api.token == null || _api.token!.isEmpty) {
+      _loading = false;
+      notifyListeners();
+    }
+  }
 
-    try {
-      final sessRes = await _api.get(Endpoints.authSessions);
+  Future<void> bootstrap() async {
+    await initLocal();
+
+    // Load sessions list in the background with a short timeout so it never stalls UI.
+    final sessionsFuture = _api
+        .get(Endpoints.authSessions, timeout: const Duration(seconds: 12))
+        .then((sessRes) {
       if (sessRes is Map && sessRes['sessions'] is List) {
         final list = (sessRes['sessions'] as List).map((e) => e.toString()).toList();
-        if (list.isNotEmpty) _sessions = list;
+        if (list.isNotEmpty) {
+          _sessions = list;
+          notifyListeners();
+        }
       }
-    } catch (_) {
+    }).catchError((_) {
       // Keep computed current FY offline
-    }
+    });
 
     if (_api.token == null || _api.token!.isEmpty) {
       _loading = false;
       notifyListeners();
+      await sessionsFuture;
       return;
     }
 
     try {
-      final me = await _api.get(Endpoints.authMe);
+      final me = await _api.get(Endpoints.authMe, timeout: const Duration(seconds: 25));
       if (me is Map) {
         _user = UserModel.fromJson(Map<String, dynamic>.from(me));
       }
@@ -52,6 +70,7 @@ class AuthProvider extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+    await sessionsFuture;
   }
 
   Future<UserModel?> _applySession(dynamic res) async {

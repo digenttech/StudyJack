@@ -1,7 +1,7 @@
 name: ojdsms_app
-description: OJDSMS application for Android and Windows sharing the existing Node/Express + MongoDB backend.
+description: StudyJack application for Android and Windows with live .env-connected auto-updates.
 publish_to: 'none'
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

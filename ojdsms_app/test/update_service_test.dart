@@ -52,6 +52,37 @@ void main() {
       expect(security.isMandatoryFor('1.0.0'), isTrue);
     });
 
+    test('accepts Android APK manifest from server .env with or without sha256', () {
+      final apkNoSha = UpdateManifest.fromJson(
+        {
+          'version': '1.0.2',
+          'buildNumber': 3,
+          'platform': 'android',
+          'checkIntervalSeconds': 120,
+          'downloadUrl': 'https://github.com/org/repo/releases/latest/download/StudyJack_Android.apk',
+          'sha256': '',
+          'fileSize': 50000000,
+        },
+        requireChecksum: false,
+      );
+      expect(apkNoSha.isAndroid, isTrue);
+      expect(apkNoSha.hasChecksum, isFalse);
+      expect(apkNoSha.checkIntervalSeconds, 120);
+      expect(apkNoSha.title, 'StudyJack v1.0.2');
+
+      expect(
+        () => UpdateManifest.fromJson(
+          {
+            'version': '1.0.2',
+            'platform': 'android',
+            'downloadUrl': 'https://github.com/org/repo/releases/latest/download/not-apk.exe',
+          },
+          requireChecksum: false,
+        ),
+        throwsFormatException,
+      );
+    });
+
     test('rejects invalid SHA-256, non-.exe installer, and path traversal', () {
       expect(
         () => UpdateManifest.fromJson({
@@ -312,7 +343,7 @@ void main() {
         throwsA(isA<UpdateException>()),
       );
 
-      final updateDir = Directory('${tempDir.path}${Platform.pathSeparator}OJD_SMS_ERP_Updates');
+      final updateDir = Directory('${tempDir.path}${Platform.pathSeparator}StudyJack_Updates');
       expect(await updateDir.list().toList(), isEmpty);
       service.dispose();
     });
@@ -338,6 +369,56 @@ void main() {
       final check = await service.checkForUpdates(currentVersion: '1.0.0', currentBuild: 1);
       expect(check.status, UpdateCheckStatus.upToDate);
       service.dispose();
+    });
+
+    test('server .env endpoint returns Android APK update and checkIntervalSeconds', () async {
+      final apkServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      try {
+        apkServer.listen((req) async {
+          if (req.uri.path == '/api/v1/public/app-update') {
+            req.response.headers.contentType = ContentType.json;
+            req.response.write(jsonEncode({
+              'configured': true,
+              'appName': 'StudyJack',
+              'platform': req.uri.queryParameters['platform'] ?? 'android',
+              'version': '1.0.2',
+              'buildNumber': 3,
+              'mandatory': false,
+              'isSecurityUpdate': false,
+              'checkIntervalSeconds': 90,
+              'title': 'StudyJack v1.0.2',
+              'releaseNotes': ['Rebranded to StudyJack', 'Auto-update via .env'],
+              'downloadUrl': 'http://127.0.0.1:${apkServer.port}/StudyJack_Android.apk',
+              'sha256': validSha,
+              'fileSize': validPayload.length,
+            }));
+          } else if (req.uri.path == '/StudyJack_Android.apk') {
+            req.response.headers.contentType = ContentType.binary;
+            req.response.contentLength = validPayload.length;
+            req.response.add(validPayload);
+          } else {
+            req.response.statusCode = HttpStatus.notFound;
+          }
+          await req.response.close();
+        });
+
+        final service = UpdateService(
+          serverUpdateUrl: 'http://127.0.0.1:${apkServer.port}/api/v1/public/app-update?platform=android',
+          allowLocalUpdateTest: true,
+          downloadDirProvider: () async => tempDir,
+        );
+        final check = await service.checkForUpdates(currentVersion: '1.0.1', currentBuild: 2);
+        expect(check.status, UpdateCheckStatus.updateAvailable);
+        expect(check.checkIntervalSeconds, 90);
+        expect(check.manifest?.isAndroid, isTrue);
+        final apk = await service.downloadAndVerify(check.manifest!);
+        expect(await apk.exists(), isTrue);
+        expect(apk.path.endsWith('StudyJack_1.0.2.apk'), isTrue);
+        expect(await UpdateService.computeFileSha256(apk), validSha);
+        service.dispose();
+      } finally {
+        await apkServer.close(force: true);
+      }
     });
   });
 }

@@ -6,7 +6,7 @@ param(
   [switch]$Mandatory,
   [switch]$SecurityUpdate,
   [string]$MinSupportedVersion = "",
-  [string[]]$ReleaseNotes = @("Production Windows release of OJD SMS ERP."),
+  [string[]]$ReleaseNotes = @("Production Windows release of StudyJack."),
   [string]$OutputDir = ""
 )
 
@@ -34,7 +34,7 @@ $VersionParts = $FullVersion -split '\+'
 $AppVersion = $VersionParts[0]
 $BuildNumber = if ($VersionParts.Count -gt 1) { [int]$VersionParts[1] } else { 1 }
 
-Write-Host "==> Building OJD SMS ERP v$AppVersion+$BuildNumber" -ForegroundColor Cyan
+Write-Host "==> Building StudyJack v$AppVersion+$BuildNumber" -ForegroundColor Cyan
 
 # Locate Inno Setup Compiler
 $IsccCandidates = @(
@@ -78,8 +78,8 @@ finally {
 }
 
 $ReleaseDir = Join-Path $AppDir "build\windows\x64\runner\Release"
-if (-not (Test-Path (Join-Path $ReleaseDir "OJD_SMS_ERP.exe"))) {
-  throw "Expected binary not found at $ReleaseDir\OJD_SMS_ERP.exe"
+if (-not (Test-Path (Join-Path $ReleaseDir "StudyJack.exe"))) {
+  throw "Expected binary not found at $ReleaseDir\StudyJack.exe"
 }
 
 # Stage official Visual C++ CRT redistributable DLLs if available (prevents VCRUNTIME140.dll errors)
@@ -101,7 +101,7 @@ Write-Host "==> Compiling Windows installer via Inno Setup" -ForegroundColor Cya
 & $IsccPath "/DAppVersion=$AppVersion" "/DBuildDir=$ReleaseDir" "/DOutputDir=$OutputDir" $IssPath
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
 
-$InstallerName = "OJD_SMS_ERP_Setup_$AppVersion.exe"
+$InstallerName = "StudyJack_Setup_$AppVersion.exe"
 $InstallerPath = Join-Path $OutputDir $InstallerName
 if (-not (Test-Path $InstallerPath)) {
   throw "Installer was not generated at $InstallerPath"
@@ -127,7 +127,7 @@ $Manifest = [ordered]@{
   isSecurityUpdate = [bool]$SecurityUpdate
   minSupportedVersion = if ([string]::IsNullOrWhiteSpace($MinSupportedVersion)) { $AppVersion } else { $MinSupportedVersion }
   releaseDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-  title = "OJD SMS ERP v$AppVersion"
+  title = "StudyJack v$AppVersion"
   releaseNotes = $ReleaseNotes
   downloadUrl = $DownloadUrl
   sha256 = $Hash

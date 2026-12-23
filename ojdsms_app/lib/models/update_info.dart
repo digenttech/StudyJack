@@ -1,4 +1,4 @@
-/// Metadata describing a published Windows desktop release (`latest.json`).
+/// Metadata describing a published StudyJack release (Android `.apk` or Windows `.exe`).
 class UpdateManifest {
   final String version;
   final int buildNumber;
@@ -12,6 +12,8 @@ class UpdateManifest {
   final String sha256;
   final int fileSize;
   final String platform;
+  final int? checkIntervalSeconds;
+  final String? fallbackManifestUrl;
 
   const UpdateManifest({
     required this.version,
@@ -26,15 +28,31 @@ class UpdateManifest {
     required this.sha256,
     required this.fileSize,
     required this.platform,
+    this.checkIntervalSeconds,
+    this.fallbackManifestUrl,
   });
 
   static final RegExp _semverRe = RegExp(r'^(\d+)\.(\d+)\.(\d+)(?:[+-].*)?$');
   static final RegExp _sha256Re = RegExp(r'^[a-fA-F0-9]{64}$');
 
-  factory UpdateManifest.fromJson(Map<String, dynamic> json) {
+  bool get isAndroid => platform == 'android';
+  bool get isWindows => platform == 'windows-x64' || platform == 'windows';
+  bool get hasChecksum => _sha256Re.hasMatch(sha256);
+
+  factory UpdateManifest.fromJson(
+    Map<String, dynamic> json, {
+    bool requireChecksum = true,
+  }) {
     final version = (json['version'] ?? '').toString().trim();
     if (!_semverRe.hasMatch(version)) {
       throw FormatException('Invalid release version: "$version"');
+    }
+
+    final platform = (json['platform'] ?? 'windows-x64').toString().trim().toLowerCase();
+    final isAndroidPlatform = platform == 'android';
+    final isWindowsPlatform = platform.isEmpty || platform == 'windows-x64' || platform == 'windows';
+    if (!isAndroidPlatform && !isWindowsPlatform) {
+      throw FormatException('Update package platform "$platform" is not supported.');
     }
 
     final downloadUrl = (json['downloadUrl'] ?? '').toString().trim();
@@ -42,30 +60,35 @@ class UpdateManifest {
     if (parsedUri == null || !parsedUri.hasScheme || parsedUri.host.isEmpty) {
       throw FormatException('Invalid download URL: "$downloadUrl"');
     }
+
     final lowerPath = parsedUri.path.toLowerCase();
-    if (!lowerPath.endsWith('.exe')) {
-      throw FormatException('Update package must be a Windows .exe installer.');
+    if (isAndroidPlatform) {
+      if (!lowerPath.endsWith('.apk')) {
+        throw const FormatException('Android update package must be an .apk file.');
+      }
+    } else if (!lowerPath.endsWith('.exe')) {
+      throw const FormatException('Update package must be a Windows .exe installer.');
     }
+
     String decodedRawUrl;
     try {
       decodedRawUrl = Uri.decodeFull(downloadUrl);
     } catch (_) {
-      throw FormatException('Invalid URL encoding in downloadUrl.');
+      throw const FormatException('Invalid URL encoding in downloadUrl.');
     }
     if (downloadUrl.contains('..') ||
         decodedRawUrl.contains('..') ||
         parsedUri.path.contains('..')) {
-      throw FormatException('Invalid download path.');
+      throw const FormatException('Invalid download path.');
     }
 
     final sha256 = (json['sha256'] ?? '').toString().trim().toLowerCase();
-    if (!_sha256Re.hasMatch(sha256)) {
-      throw FormatException('Missing or invalid SHA-256 checksum in update manifest.');
+    final enforceChecksum = isWindowsPlatform && requireChecksum;
+    if (sha256.isNotEmpty && !_sha256Re.hasMatch(sha256)) {
+      throw const FormatException('Invalid SHA-256 checksum in update manifest.');
     }
-
-    final platform = (json['platform'] ?? 'windows-x64').toString().trim().toLowerCase();
-    if (platform.isNotEmpty && platform != 'windows-x64' && platform != 'windows') {
-      throw FormatException('Update package platform "$platform" does not match windows-x64.');
+    if (enforceChecksum && sha256.isEmpty) {
+      throw const FormatException('Missing or invalid SHA-256 checksum in update manifest.');
     }
 
     final rawNotes = json['releaseNotes'];
@@ -97,6 +120,15 @@ class UpdateManifest {
         ? sizeRaw
         : int.tryParse(sizeRaw?.toString() ?? '') ?? 0;
 
+    final intervalRaw = json['checkIntervalSeconds'];
+    final parsedInterval = intervalRaw is int
+        ? intervalRaw
+        : int.tryParse(intervalRaw?.toString() ?? '');
+    final checkInterval = (parsedInterval != null && parsedInterval > 0)
+        ? parsedInterval.clamp(30, 86400)
+        : null;
+
+    final fallbackManifest = (json['fallbackManifestUrl'] ?? '').toString().trim();
     final titleRaw = (json['title'] ?? '').toString().trim();
     return UpdateManifest(
       version: version,
@@ -105,12 +137,14 @@ class UpdateManifest {
       isSecurityUpdate: json['isSecurityUpdate'] == true,
       minSupportedVersion: minSupported,
       releaseDate: json['releaseDate']?.toString().trim(),
-      title: titleRaw.isNotEmpty ? titleRaw : 'OJD SMS ERP v$version',
+      title: titleRaw.isNotEmpty ? titleRaw : 'StudyJack v$version',
       releaseNotes: notes,
       downloadUrl: downloadUrl,
       sha256: sha256,
       fileSize: fileSize < 0 ? 0 : fileSize,
       platform: platform.isEmpty ? 'windows-x64' : platform,
+      checkIntervalSeconds: checkInterval,
+      fallbackManifestUrl: fallbackManifest.isNotEmpty ? fallbackManifest : null,
     );
   }
 
@@ -169,12 +203,18 @@ enum UpdateCheckStatus {
   error,
 }
 
+enum UpdateInstallStatus {
+  started,
+  permissionRequired,
+}
+
 class UpdateCheckResult {
   final UpdateCheckStatus status;
   final String currentVersion;
   final int currentBuild;
   final UpdateManifest? manifest;
   final bool isMandatory;
+  final int? checkIntervalSeconds;
   final String? message;
 
   const UpdateCheckResult({
@@ -183,7 +223,7 @@ class UpdateCheckResult {
     required this.currentBuild,
     this.manifest,
     this.isMandatory = false,
+    this.checkIntervalSeconds,
     this.message,
   });
 }
-

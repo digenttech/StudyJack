@@ -32,6 +32,7 @@ class ApiClient {
   static const _sessionKey = 'ojdsms_session';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
+  final http.Client _client = http.Client();
   final Map<String, _CacheEntry> _cache = {};
 
   String? _token;
@@ -131,6 +132,7 @@ class ApiClient {
     Map<String, dynamic>? query,
     Duration? cacheTtl,
     bool forceRefresh = false,
+    Duration? timeout,
   }) async {
     final uri = _buildUri(path, query);
     final cacheKey = '$_session::$uri';
@@ -140,7 +142,9 @@ class ApiClient {
         return hit.data;
       }
     }
-    final res = await http.get(uri, headers: _headers()).timeout(_requestTimeout);
+    final res = await _client
+        .get(uri, headers: _headers())
+        .timeout(timeout ?? _requestTimeout);
     final data = _decode(res);
     if (cacheTtl != null) {
       _cache[cacheKey] = _CacheEntry(data, DateTime.now().add(cacheTtl));
@@ -149,7 +153,7 @@ class ApiClient {
   }
 
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
-    final res = await http
+    final res = await _client
         .post(_buildUri(path), headers: _headers(), body: jsonEncode(body ?? {}))
         .timeout(_requestTimeout);
     final data = _decode(res);
@@ -158,7 +162,7 @@ class ApiClient {
   }
 
   Future<dynamic> put(String path, [Map<String, dynamic>? body]) async {
-    final res = await http
+    final res = await _client
         .put(_buildUri(path), headers: _headers(), body: jsonEncode(body ?? {}))
         .timeout(_requestTimeout);
     final data = _decode(res);
@@ -167,7 +171,7 @@ class ApiClient {
   }
 
   Future<dynamic> patch(String path, [Map<String, dynamic>? body]) async {
-    final res = await http
+    final res = await _client
         .patch(_buildUri(path), headers: _headers(), body: jsonEncode(body ?? {}))
         .timeout(_requestTimeout);
     final data = _decode(res);
@@ -176,7 +180,7 @@ class ApiClient {
   }
 
   Future<dynamic> delete(String path) async {
-    final res = await http
+    final res = await _client
         .delete(_buildUri(path), headers: _headers())
         .timeout(_requestTimeout);
     final data = _decode(res);

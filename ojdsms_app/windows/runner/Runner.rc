@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "OJD IT Consulting Pvt. Ltd." "\0"
-            VALUE "FileDescription", "OJD SMS ERP Desktop Application" "\0"
+            VALUE "CompanyName", "StudyJack" "\0"
+            VALUE "FileDescription", "StudyJack Desktop Application" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "OJD_SMS_ERP" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 OJD IT Consulting Pvt. Ltd. All rights reserved." "\0"
-            VALUE "OriginalFilename", "OJD_SMS_ERP.exe" "\0"
-            VALUE "ProductName", "OJD SMS ERP" "\0"
+            VALUE "InternalName", "StudyJack" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 StudyJack. All rights reserved." "\0"
+            VALUE "OriginalFilename", "StudyJack.exe" "\0"
+            VALUE "ProductName", "StudyJack" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

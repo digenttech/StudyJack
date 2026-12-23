@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/update_info.dart';
@@ -11,6 +13,8 @@ String _formatBytes(int bytes) {
   }
   return '${(bytes / 1024).toStringAsFixed(0)} KB';
 }
+
+bool get _isAndroid => !kIsWeb && Platform.isAndroid;
 
 /// Non-dismissible full-screen gate shown for mandatory / security updates.
 class MandatoryUpdateGate extends StatelessWidget {
@@ -27,17 +31,19 @@ class MandatoryUpdateGate extends StatelessWidget {
       canPop: false,
       child: Scaffold(
         body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Card(
-              margin: const EdgeInsets.all(24),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: _UpdateBody(
-                  manifest: manifest,
-                  updater: updater,
-                  isMandatory: true,
-                  isDark: isDark,
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540),
+              child: Card(
+                margin: const EdgeInsets.all(20),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: _UpdateBody(
+                    manifest: manifest,
+                    updater: updater,
+                    isMandatory: true,
+                    isDark: isDark,
+                  ),
                 ),
               ),
             ),
@@ -61,10 +67,13 @@ class UpdateAvailableBanner extends StatelessWidget {
     final bg = isDark ? const Color(0xFF102A43) : const Color(0xFFE6F4FA);
     final border = isDark ? const Color(0xFF2B587E) : const Color(0xFF9ACCE2);
     final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final pct = updater.downloadProgress != null
+        ? ' ${(updater.downloadProgress! * 100).round()}%'
+        : '';
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12),
@@ -73,36 +82,46 @@ class UpdateAvailableBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(Icons.system_update_alt_rounded, color: accent, size: 20),
-          const SizedBox(width: 10),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               updater.state == UpdateState.downloading
-                  ? 'Downloading v${manifest.version}... ${updater.downloadProgress != null ? '${(updater.downloadProgress! * 100).round()}%' : ''}'
+                  ? 'Downloading v${manifest.version}...$pct'
                   : updater.state == UpdateState.verifying
-                      ? 'Verifying v${manifest.version} checksum...'
-                      : 'New version available: OJD SMS ERP v${manifest.version} (current: v${updater.currentVersion})',
+                      ? 'Verifying v${manifest.version}...'
+                      : updater.state == UpdateState.permissionRequired
+                          ? 'Permission needed to install StudyJack v${manifest.version}'
+                          : 'New update: StudyJack v${manifest.version} (yours: v${updater.currentVersion})',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: isDark ? AppColors.darkText : AppColors.lightText,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: () => updater.snoozeFor24Hours(),
-            child: const Text('Later'),
-          ),
+          const SizedBox(width: 6),
+          if (updater.state != UpdateState.downloading)
+            TextButton(
+              onPressed: () => updater.snoozeFor24Hours(),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('Later'),
+            ),
           const SizedBox(width: 4),
           ElevatedButton(
             onPressed: () => showUpdateDialog(context),
             style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
               updater.state == UpdateState.readyToInstall
-                  ? 'Install & Restart'
-                  : 'View & Update',
+                  ? 'Install'
+                  : 'Update',
             ),
           ),
         ],
@@ -129,10 +148,11 @@ Future<void> showUpdateDialog(BuildContext context) async {
         return PopScope(
           canPop: !u.isMandatory,
           child: Dialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(22),
                 child: _UpdateBody(
                   manifest: m,
                   updater: u,
@@ -157,7 +177,7 @@ Future<void> handleManualUpdateCheck(BuildContext context) async {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     const SnackBar(
-      content: Text('Checking for updates...'),
+      content: Text('Checking for StudyJack updates...'),
       duration: Duration(seconds: 2),
     ),
   );
@@ -184,8 +204,7 @@ Future<void> handleManualUpdateCheck(BuildContext context) async {
                 : 'Update Check Failed',
       ),
       content: Text(
-        result.message ??
-            'Current version: ${updater.versionLabel}',
+        result.message ?? 'Current version: ${updater.versionLabel}',
       ),
       actions: [
         ElevatedButton(
@@ -227,6 +246,7 @@ class _UpdateBody extends StatelessWidget {
         updater.state == UpdateState.verifying ||
         updater.state == UpdateState.installing;
     final progress = updater.downloadProgress;
+    final needsPermission = updater.state == UpdateState.permissionRequired;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -235,18 +255,18 @@ class _UpdateBody extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 color: badgeBg,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 isSecurity
                     ? Icons.security_update_warning_rounded
-                    : Icons.system_update_alt_rounded,
+                    : Icons.system_update_rounded,
                 color: badgeFg,
-                size: 24,
+                size: 25,
               ),
             ),
             const SizedBox(width: 12),
@@ -259,7 +279,7 @@ class _UpdateBody extends StatelessWidget {
                         ? 'Security Update Required'
                         : isMandatory
                             ? 'Required Update Available'
-                            : 'Update Available',
+                            : 'StudyJack Update Available',
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                   Text(
@@ -274,14 +294,17 @@ class _UpdateBody extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(8)),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(9)),
           child: Text(
             isSecurity
-                ? 'Mandatory security release — please update now to keep using OJD SMS ERP safely.'
+                ? 'Mandatory security release — please update now to keep using StudyJack safely.'
                 : isMandatory
-                    ? 'This update is required to stay compatible with the live OJD SMS backend.'
-                    : 'Verified with HTTPS + SHA-256 checksum. Your live data and login stay intact.',
+                    ? 'This update is required to continue using StudyJack with the latest features.'
+                    : _isAndroid
+                        ? 'One-tap update directly on your phone. Your login and data stay completely safe.'
+                        : 'Verified HTTPS update. Your live data and login stay intact.',
             style: TextStyle(fontSize: 12, color: badgeFg, fontWeight: FontWeight.w600),
           ),
         ),
@@ -297,7 +320,7 @@ class _UpdateBody extends StatelessWidget {
                 children: [
                   for (final note in manifest.releaseNotes)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.only(bottom: 5),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -313,7 +336,10 @@ class _UpdateBody extends StatelessWidget {
         ],
         if (busy) ...[
           const SizedBox(height: 16),
-          LinearProgressIndicator(value: progress),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(value: progress, minHeight: 7),
+          ),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -331,6 +357,32 @@ class _UpdateBody extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w600),
                 ),
             ],
+          ),
+        ],
+        if (needsPermission) ...[
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF3A2D12) : AppColors.warningSoft,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              'Tap "Allow Permission" below, turn ON "Allow from this source" for StudyJack, and come right back — installation will start automatically.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: isDark ? AppColors.warningDark : AppColors.warning,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+        if (updater.state == UpdateState.readyToInstall && _isAndroid && !busy) ...[
+          const SizedBox(height: 12),
+          Text(
+            updater.statusMessage ?? 'Update downloaded and ready to install.',
+            style: TextStyle(fontSize: 12.5, color: muted, fontWeight: FontWeight.w600),
           ),
         ],
         if (updater.state == UpdateState.error && updater.errorMessage != null) ...[
@@ -369,17 +421,29 @@ class _UpdateBody extends StatelessWidget {
                   updater.skipCurrentVersion();
                   onClose?.call();
                 },
-                child: const Text('Skip Version'),
+                child: const Text('Skip'),
               ),
               OutlinedButton(
                 onPressed: () {
                   updater.snoozeFor24Hours();
                   onClose?.call();
                 },
-                child: const Text('Remind Later'),
+                child: const Text('Later'),
               ),
             ],
-            if (!busy)
+            if (!busy && (updater.state == UpdateState.error || _isAndroid))
+              TextButton.icon(
+                onPressed: updater.openDownloadInBrowser,
+                icon: const Icon(Icons.open_in_browser_rounded, size: 17),
+                label: const Text('Browser'),
+              ),
+            if (needsPermission && !busy)
+              ElevatedButton.icon(
+                onPressed: updater.openInstallPermissionSettings,
+                icon: const Icon(Icons.settings_rounded, size: 18),
+                label: const Text('Allow Permission'),
+              ),
+            if (!busy && !needsPermission)
               ElevatedButton.icon(
                 onPressed: () {
                   if (updater.state == UpdateState.readyToInstall) {
@@ -391,10 +455,10 @@ class _UpdateBody extends StatelessWidget {
                 icon: const Icon(Icons.download_rounded, size: 18),
                 label: Text(
                   updater.state == UpdateState.readyToInstall
-                      ? 'Install & Restart'
+                      ? (_isAndroid ? 'Install Now' : 'Install & Restart')
                       : updater.state == UpdateState.error
                           ? 'Retry Update'
-                          : 'Update & Restart',
+                          : (_isAndroid ? 'Update Now' : 'Update & Restart'),
                 ),
               ),
           ],
@@ -403,4 +467,3 @@ class _UpdateBody extends StatelessWidget {
     );
   }
 }
-

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../config/section_hold.dart';
 import '../services/auth_provider.dart';
@@ -89,11 +90,18 @@ class AppShell extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(11),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.14),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      'OJD',
-                      style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 12),
+                      'SJ',
+                      style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 13.5, letterSpacing: -0.4),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -103,9 +111,12 @@ class AppShell extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Text(
-                              'OJD SMS',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5),
+                            const Flexible(
+                              child: Text(
+                                'StudyJack',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5, letterSpacing: -0.2),
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Container(
@@ -115,14 +126,14 @@ class AppShell extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               child: const Text(
-                                'ERP',
-                                style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w700),
+                                'PRO',
+                                style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
                               ),
                             ),
                           ],
                         ),
                         Text(
-                          isStudentPortal ? 'Student Portal' : 'IT Consulting Pvt. Ltd.',
+                          isStudentPortal ? 'Student Portal' : 'Smart Learning & ERP',
                           style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 11),
                         ),
                       ],
@@ -235,20 +246,44 @@ class AppShell extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'OJD SMS ERP ${updater.versionLabel}',
+                          'StudyJack ${updater.versionLabel}',
                           style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 10.5),
                         ),
                         InkWell(
-                          onTap: () => handleManualUpdateCheck(context),
-                          child: Text(
-                            'Check updates',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.75),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              decoration: TextDecoration.underline,
-                              decorationColor: Colors.white.withOpacity(0.45),
-                            ),
+                          onTap: () => updater.manifest != null
+                              ? showUpdateDialog(context)
+                              : handleManualUpdateCheck(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (updater.manifest != null) ...[
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF4ADE80),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Text(
+                                updater.manifest != null
+                                    ? 'Update v${updater.manifest!.version}'
+                                    : 'Check updates',
+                                style: TextStyle(
+                                  color: updater.manifest != null
+                                      ? const Color(0xFF86EFAC)
+                                      : Colors.white.withOpacity(0.75),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: updater.manifest != null
+                                      ? const Color(0xFF86EFAC)
+                                      : Colors.white.withOpacity(0.45),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -273,9 +308,19 @@ class AppShell extends StatelessWidget {
     final glassFill = Colors.white.withOpacity(0.12);
     final glassBorder = Colors.white.withOpacity(0.24);
 
+    final topInset = MediaQuery.paddingOf(context).top;
+    // Always add clean breathing room below the phone status bar / notch so top bar never merges.
+    final topPad = isDesktop ? topInset : (topInset > 0 ? topInset + 10.0 : 14.0);
+    final barHeight = isDesktop ? 68.0 : 58.0;
+
     return Container(
-      height: 68,
-      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12),
+      padding: EdgeInsets.fromLTRB(
+        isDesktop ? 20 : 12,
+        topPad,
+        isDesktop ? 20 : 12,
+        isDesktop ? 0 : 6,
+      ),
+      constraints: BoxConstraints(minHeight: barHeight + topPad),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
@@ -285,224 +330,268 @@ class AppShell extends StatelessWidget {
         border: Border(
           bottom: BorderSide(color: Colors.white.withOpacity(0.12)),
         ),
+        boxShadow: isDesktop
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.12),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
-      child: Row(
-        children: [
-          if (!isDesktop) ...[
-            Builder(
-              builder: (ctx) => InkWell(
+      child: SizedBox(
+        height: barHeight,
+        child: Row(
+          children: [
+            if (!isDesktop) ...[
+              Builder(
+                builder: (ctx) => Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => Scaffold.of(ctx).openDrawer(),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: glassFill,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: glassBorder),
+                      ),
+                      child: const Icon(Icons.menu_rounded, size: 20, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isDesktop ? 17 : 15.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            if (!isStudentPortal) ...[
+              Container(
+                height: isDesktop ? 34 : 32,
+                padding: EdgeInsets.symmetric(horizontal: isDesktop ? 12 : 8),
+                decoration: BoxDecoration(
+                  color: glassFill,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: glassBorder),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: auth.sessions.contains(auth.session) ? auth.session : auth.sessions.first,
+                    isDense: true,
+                    dropdownColor: top,
+                    iconEnabledColor: Colors.white,
+                    iconSize: isDesktop ? 20 : 16,
+                    style: TextStyle(
+                      fontSize: isDesktop ? 12.5 : 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                    items: auth.sessions
+                        .map((s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s, style: const TextStyle(color: Colors.white)),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) auth.changeSession(v);
+                    },
+                  ),
+                ),
+              ),
+              SizedBox(width: isDesktop ? 8 : 6),
+            ] else ...[
+              if (user?.batchMode != null && isDesktop) ...[
+                StatusBadge(
+                  label: user!.batchMode!,
+                  variant: user.batchMode == 'Online' ? BadgeVariant.info : BadgeVariant.success,
+                ),
+                const SizedBox(width: 6),
+              ],
+              if (isDesktop) ...[
+                StatusBadge(
+                  label: user?.studentCode ?? user?.enquiryNo ?? user?.loginName ?? 'Student',
+                  variant: BadgeVariant.info,
+                ),
+                const SizedBox(width: 8),
+              ],
+            ],
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                onTap: () => Scaffold.of(ctx).openDrawer(),
+                onTap: theme.toggle,
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: glassFill,
                     shape: BoxShape.circle,
                     border: Border.all(color: glassBorder),
                   ),
-                  child: const Icon(Icons.menu_rounded, size: 19, color: Colors.white),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          if (!isStudentPortal) ...[
-            Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: glassFill,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: glassBorder),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: auth.sessions.contains(auth.session) ? auth.session : auth.sessions.first,
-                  isDense: true,
-                  dropdownColor: top,
-                  iconEnabledColor: Colors.white,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                  child: Icon(
+                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                    size: 17,
                     color: Colors.white,
                   ),
-                  items: auth.sessions
-                      .map((s) => DropdownMenuItem(
-                            value: s,
-                            child: Text(s, style: const TextStyle(color: Colors.white)),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) auth.changeSession(v);
-                  },
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-          ] else ...[
-            if (user?.batchMode != null) ...[
-              StatusBadge(
-                label: user!.batchMode!,
-                variant: user.batchMode == 'Online' ? BadgeVariant.info : BadgeVariant.success,
-              ),
-              const SizedBox(width: 6),
-            ],
-            if (isDesktop) ...[
-              StatusBadge(
-                label: user?.studentCode ?? user?.enquiryNo ?? user?.loginName ?? 'Student',
-                variant: BadgeVariant.info,
-              ),
-              const SizedBox(width: 8),
-            ],
-          ],
-          InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: theme.toggle,
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: glassFill,
-                shape: BoxShape.circle,
-                border: Border.all(color: glassBorder),
-              ),
-              child: Icon(
-                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                size: 17,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          PopupMenuButton<String>(
-            offset: const Offset(0, 44),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            onSelected: (val) async {
-              if (val == 'check_updates') {
-                await handleManualUpdateCheck(context);
-              } else if (val == 'logout') {
-                await auth.logout();
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                enabled: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(user?.roleType ?? '', style: const TextStyle(fontSize: 12)),
-                  ],
-                ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'check_updates',
-                child: Row(
-                  children: [
-                    Icon(Icons.system_update_alt_rounded, size: 17),
-                    SizedBox(width: 8),
-                    Text('Check for Updates', style: TextStyle(fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(Icons.logout_rounded, size: 17, color: AppColors.danger),
-                    SizedBox(width: 8),
-                    Text('Logout', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-            ],
-            child: Container(
-              height: 34,
-              padding: EdgeInsets.fromLTRB(4, 4, isDesktop ? 10 : 4, 4),
-              decoration: BoxDecoration(
-                color: glassFill,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: glassBorder),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 12,
-                    backgroundColor: Colors.white,
-                    child: Text(
-                      _initials(user?.name ?? 'U'),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: top,
-                      ),
-                    ),
+            SizedBox(width: isDesktop ? 8 : 6),
+            PopupMenuButton<String>(
+              offset: const Offset(0, 44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              onSelected: (val) async {
+                if (val == 'check_updates') {
+                  await handleManualUpdateCheck(context);
+                } else if (val == 'logout') {
+                  await auth.logout();
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  enabled: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(user?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(user?.roleType ?? '', style: const TextStyle(fontSize: 12)),
+                    ],
                   ),
-                  if (isDesktop) ...[
-                    const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 140),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'check_updates',
+                  child: Row(
+                    children: [
+                      Icon(Icons.system_update_alt_rounded, size: 17),
+                      SizedBox(width: 8),
+                      Text('Check for Updates', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout_rounded, size: 17, color: AppColors.danger),
+                      SizedBox(width: 8),
+                      Text('Logout', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ],
+              child: Container(
+                height: 34,
+                padding: EdgeInsets.fromLTRB(4, 4, isDesktop ? 10 : 4, 4),
+                decoration: BoxDecoration(
+                  color: glassFill,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: glassBorder),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor: Colors.white,
                       child: Text(
-                        user?.name ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                        _initials(user?.name ?? 'U'),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: top,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 2),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Colors.white),
+                    if (isDesktop) ...[
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: Text(
+                          user?.name ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Colors.white),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 960;
-        return Scaffold(
-          drawer: isDesktop ? null : Drawer(width: 270, child: _buildSidebar(context, inDrawer: true)),
-          body: Row(
-            children: [
-              if (isDesktop) _buildSidebar(context),
-              Expanded(
-                child: Column(
-                  children: [
-                    _buildTopbar(context, isDesktop),
-                    const UpdateAvailableBanner(),
-                    Expanded(child: child),
-                  ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isDesktop = constraints.maxWidth >= 960;
+          return Scaffold(
+            drawer: isDesktop ? null : Drawer(width: 274, child: _buildSidebar(context, inDrawer: true)),
+            body: Row(
+              children: [
+                if (isDesktop) _buildSidebar(context),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildTopbar(context, isDesktop),
+                      const UpdateAvailableBanner(),
+                      Expanded(
+                        child: SafeArea(
+                          top: false,
+                          left: false,
+                          right: false,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: KeyedSubtree(
+                              key: ValueKey(activeId),
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

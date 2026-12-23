@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'screens/admin/admin_screen.dart';
 import 'screens/attendance/attendance_screen.dart';
@@ -25,11 +26,22 @@ import 'widgets/update_dialog.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+    ),
+  );
   final auth = AuthProvider();
   final theme = ThemeProvider();
   final updater = UpdateProvider();
-  await Future.wait([auth.bootstrap(), theme.load()]);
-  // Run desktop update check in the background so startup is never blocked.
+  // Read only local storage before runApp() so frame #1 renders immediately on mobile.
+  await Future.wait([auth.initLocal(), theme.load()]);
+  // Run auth verification and auto-update check in parallel in the background.
+  auth.bootstrap();
   updater.checkOnStartup();
   runApp(
     MultiProvider(
@@ -38,20 +50,29 @@ void main() async {
         ChangeNotifierProvider.value(value: theme),
         ChangeNotifierProvider.value(value: updater),
       ],
-      child: const OjdSmsApp(),
+      child: const StudyJackApp(),
     ),
   );
 }
 
-class OjdSmsApp extends StatelessWidget {
-  const OjdSmsApp({super.key});
+class _SmoothScrollBehavior extends MaterialScrollBehavior {
+  const _SmoothScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+}
+
+class StudyJackApp extends StatelessWidget {
+  const StudyJackApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
     return MaterialApp(
-      title: 'OJD SMS ERP',
+      title: 'StudyJack',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _SmoothScrollBehavior(),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: theme.mode,
@@ -60,8 +81,49 @@ class OjdSmsApp extends StatelessWidget {
   }
 }
 
-class _RootGate extends StatelessWidget {
+class _RootGate extends StatefulWidget {
   const _RootGate();
+
+  @override
+  State<_RootGate> createState() => _RootGateState();
+}
+
+class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
+  bool _promptScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<UpdateProvider>().checkOnResume();
+    }
+  }
+
+  void _maybeShowAutoUpdatePrompt(UpdateProvider updater) {
+    if (!updater.autoPromptPending ||
+        updater.isMandatoryUpdateRequired ||
+        updater.manifest == null ||
+        _promptScheduled) {
+      return;
+    }
+    _promptScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _promptScheduled = false;
+      if (!mounted || !updater.autoPromptPending) return;
+      await showUpdateDialog(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +133,9 @@ class _RootGate extends StatelessWidget {
     }
     final auth = context.watch<AuthProvider>();
     if (auth.loading) {
-      return const Scaffold(body: AppLoading(label: 'Opening OJD SMS...'));
+      return const Scaffold(body: AppLoading(label: 'Opening StudyJack...'));
     }
+    _maybeShowAutoUpdatePrompt(updater);
     if (!auth.isAuthenticated) return const LoginScreen();
     final user = auth.user!;
     if (user.isCandidate) return const CandidateExamScreen();
@@ -111,6 +174,21 @@ class _StaffWorkspaceState extends State<_StaffWorkspace> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final visibleItems = _staffNav.where((item) => item.permKey == null || (user?.canAccess(item.permKey!) ?? false)).toList();
+    if (visibleItems.isEmpty) {
+      return AppShell(
+        title: 'Dashboard',
+        activeId: 'dashboard',
+        items: [_staffNav.first],
+        onSelect: (_) {},
+        child: const Center(
+          child: EmptyState(
+            icon: Icons.lock_outline_rounded,
+            title: 'No sections assigned',
+            subtitle: 'Please contact your administrator to enable menu access for your role.',
+          ),
+        ),
+      );
+    }
     final activeItem = visibleItems.firstWhere((e) => e.id == _activeId, orElse: () => visibleItems.first);
 
     Widget body;

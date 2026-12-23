@@ -65,6 +65,15 @@ class AppTheme {
       dividerColor: AppColors.lightBorder,
     );
     return base.copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+        },
+      ),
+      splashFactory: InkRipple.splashFactory,
       cardTheme: CardThemeData(
         color: AppColors.lightCard,
         elevation: 0,
@@ -135,6 +144,15 @@ class AppTheme {
       dividerColor: AppColors.darkBorder,
     );
     return base.copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+        },
+      ),
+      splashFactory: InkRipple.splashFactory,
       cardTheme: CardThemeData(
         color: AppColors.darkCard,
         elevation: 0,
