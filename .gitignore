@@ -1,0 +1,11 @@
+node_modules/
+.env
+data/
+dist/
+uploads/
+*.log
+*.apk
+*.aab
+build/
+.dart_tool/
+

@@ -1,0 +1,49 @@
+/// Exact mirror of client/src/config/endpoints.js so web & apps stay 100% synced.
+class Endpoints {
+  static const String health = '/health';
+  static const String publicApi = '/public';
+  static const String authLogin = '/auth/login';
+  static const String authRegister = '/auth/register';
+  static const String authSessions = '/auth/sessions';
+  static const String authCandidateLogin = '/auth/candidate-login';
+  static const String authForgot = '/auth/forgot-password';
+  static const String authReset = '/auth/reset-password';
+  static const String authMe = '/auth/me';
+  static const String lookups = '/lookups';
+  static const String dashboard = '/dashboard';
+  static const String enquiries = '/enquiries';
+  static const String onlineEnquiries = '/online-enquiries';
+  static const String seminarForms = '/seminar-forms';
+  static const String seminarPublic = '/seminar-public';
+  static const String students = '/students';
+  static const String formAllocations = '/form-allocations';
+  static const String batchDays = '/batch-days';
+  static const String classRooms = '/class-rooms';
+  static const String timeSchedules = '/time-schedules';
+  static const String batches = '/batches';
+  static const String attendance = '/attendance';
+  static const String courses = '/courses';
+  static const String modules = '/modules';
+  static const String syllabus = '/syllabus';
+  static const String topics = '/topics';
+  static const String offerTypes = '/offer-types';
+  static const String centres = '/centres';
+  static const String fees = '/fees';
+  static const String payments = '/payments';
+  static const String coupons = '/coupons';
+  static const String exams = '/exams';
+  static const String examDetails = '/exam-details';
+  static const String questions = '/questions';
+  static const String results = '/results';
+  static const String placements = '/placements';
+  static const String interviewTraining = '/interview-training';
+  static const String users = '/users';
+  static const String menus = '/menus';
+  static const String roleMenus = '/role-menus';
+  static const String finYears = '/fin-years';
+  static const String messageTemplates = '/message-templates';
+  static const String reports = '/reports';
+  static const String candidatePortal = '/candidate-portal';
+  static const String studentPortal = '/student-portal';
+}
+
