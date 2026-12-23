@@ -77,8 +77,10 @@ class AppShell extends StatelessWidget {
       child: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 14, 14),
+            Container(
+              height: 68,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.centerLeft,
               child: Row(
                 children: [
                   Container(
@@ -266,12 +268,24 @@ class AppShell extends StatelessWidget {
     final theme = context.watch<ThemeProvider>();
     final user = auth.user;
     final isDark = theme.isDark;
-    final card = isDark ? AppColors.darkCard : AppColors.lightCard;
-    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final top = isDark ? AppColors.darkSidebarTop : AppColors.lightSidebarTop;
+    final mid = isDark ? AppColors.darkSidebarMid : AppColors.lightSidebarMid;
+    final glassFill = Colors.white.withOpacity(0.12);
+    final glassBorder = Colors.white.withOpacity(0.24);
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(isDesktop ? 24 : 12, 12, isDesktop ? 24 : 12, 8),
+    return Container(
+      height: 68,
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [top, mid],
+        ),
+        border: Border(
+          bottom: BorderSide(color: Colors.white.withOpacity(0.12)),
+        ),
+      ),
       child: Row(
         children: [
           if (!isDesktop) ...[
@@ -280,14 +294,14 @@ class AppShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 onTap: () => Scaffold.of(ctx).openDrawer(),
                 child: Container(
-                  width: 38,
-                  height: 38,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: card,
+                    color: glassFill,
                     shape: BoxShape.circle,
-                    border: Border.all(color: border),
+                    border: Border.all(color: glassBorder),
                   ),
-                  child: const Icon(Icons.menu_rounded, size: 20),
+                  child: const Icon(Icons.menu_rounded, size: 19, color: Colors.white),
                 ),
               ),
             ),
@@ -298,29 +312,38 @@ class AppShell extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
             ),
           ),
           if (!isStudentPortal) ...[
             Container(
-              height: 36,
+              height: 34,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: card,
+                color: glassFill,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: border),
+                border: Border.all(color: glassBorder),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: auth.sessions.contains(auth.session) ? auth.session : auth.sessions.first,
                   isDense: true,
-                  style: TextStyle(
+                  dropdownColor: top,
+                  iconEnabledColor: Colors.white,
+                  style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.darkText : AppColors.lightText,
+                    color: Colors.white,
                   ),
                   items: auth.sessions
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .map((s) => DropdownMenuItem(
+                            value: s,
+                            child: Text(s, style: const TextStyle(color: Colors.white)),
+                          ))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) auth.changeSession(v);
@@ -349,16 +372,17 @@ class AppShell extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             onTap: theme.toggle,
             child: Container(
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
-                color: card,
+                color: glassFill,
                 shape: BoxShape.circle,
-                border: Border.all(color: border),
+                border: Border.all(color: glassBorder),
               ),
               child: Icon(
                 isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                size: 18,
+                size: 17,
+                color: Colors.white,
               ),
             ),
           ),
@@ -408,24 +432,24 @@ class AppShell extends StatelessWidget {
               ),
             ],
             child: Container(
-              height: 36,
-              padding: EdgeInsets.fromLTRB(4, 4, isDesktop ? 12 : 4, 4),
+              height: 34,
+              padding: EdgeInsets.fromLTRB(4, 4, isDesktop ? 10 : 4, 4),
               decoration: BoxDecoration(
-                color: card,
+                color: glassFill,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: border),
+                border: Border.all(color: glassBorder),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 13,
-                    backgroundColor: primary,
+                    radius: 12,
+                    backgroundColor: Colors.white,
                     child: Text(
                       _initials(user?.name ?? 'U'),
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? const Color(0xFF061826) : Colors.white,
+                        color: top,
                       ),
                     ),
                   ),
@@ -437,11 +461,15 @@ class AppShell extends StatelessWidget {
                         user?.name ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Colors.white),
                   ],
                 ],
               ),

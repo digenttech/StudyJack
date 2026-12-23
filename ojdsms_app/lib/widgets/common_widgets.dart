@@ -167,9 +167,10 @@ class KpiCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -179,29 +180,29 @@ class KpiCard extends StatelessWidget {
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
                 ),
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: primary.withOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 18, color: primary),
+                  child: Icon(icon, size: 17, color: primary),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Divider(height: 1, color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
             const SizedBox(height: 8),
+            Divider(height: 1, color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+            const SizedBox(height: 6),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: isDark ? AppColors.darkMuted : AppColors.lightMuted,
               ),

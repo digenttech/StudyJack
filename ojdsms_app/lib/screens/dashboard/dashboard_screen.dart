@@ -84,13 +84,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   : 2;
 
           return ListView(
-            padding: EdgeInsets.fromLTRB(wide ? 24 : 12, 8, wide ? 24 : 12, 24),
+            padding: EdgeInsets.fromLTRB(wide ? 18 : 12, 12, wide ? 18 : 12, 18),
             children: [
-              // Deep-Ocean Hero Overview Card
+              // Compact Deep-Ocean Hero Overview Card
               Container(
-                padding: EdgeInsets.all(wide ? 24 : 18),
+                padding: EdgeInsets.symmetric(
+                  horizontal: wide ? 18 : 14,
+                  vertical: wide ? 14 : 12,
+                ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(18),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -100,72 +103,120 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: (isDark ? Colors.black : AppColors.lightHeroStart).withOpacity(0.22),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
+                      color: (isDark ? Colors.black : AppColors.lightHeroStart).withOpacity(0.18),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'SESSION ${auth.session} · ${(user?.centreName ?? 'ALL CENTRES').toUpperCase()}',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.78),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.0,
+                    if (wide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'SESSION ${auth.session} · ${(user?.centreName ?? 'ALL CENTRES').toUpperCase()}',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.76),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.9,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'Operations & Academic Overview',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          _HeroActionPill(
+                            label: 'New Enquiry',
+                            icon: Icons.add,
+                            filled: false,
+                            onTap: () => widget.onNavigate('enquiries'),
+                          ),
+                          const SizedBox(width: 8),
+                          _HeroActionPill(
+                            label: 'Collect Fee',
+                            icon: Icons.add,
+                            filled: true,
+                            onTap: () => widget.onNavigate('fees'),
+                          ),
+                        ],
+                      )
+                    else
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'SESSION ${auth.session} · ${(user?.centreName ?? 'ALL CENTRES').toUpperCase()}',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.76),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.9,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Operations & Academic Overview',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: wide ? 25 : 21,
-                                fontWeight: FontWeight.w800,
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Operations & Academic Overview',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _HeroActionPill(
-                              label: 'New Enquiry',
-                              icon: Icons.add,
-                              filled: false,
-                              onTap: () => widget.onNavigate('enquiries'),
-                            ),
-                            _HeroActionPill(
-                              label: 'Collect Fee',
-                              icon: Icons.add,
-                              filled: true,
-                              onTap: () => widget.onNavigate('fees'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _HeroActionPill(
+                                label: 'New Enquiry',
+                                icon: Icons.add,
+                                filled: false,
+                                onTap: () => widget.onNavigate('enquiries'),
+                              ),
+                              _HeroActionPill(
+                                label: 'Collect Fee',
+                                icon: Icons.add,
+                                filled: true,
+                                onTap: () => widget.onNavigate('fees'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 12),
                     if (wide)
                       Row(
                         children: [
                           Expanded(child: _HeroMetric(label: "Today's Fee Collection", value: fmtMoney(_stats['todayCollection']), icon: Icons.account_balance_wallet_outlined)),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(child: _HeroMetric(label: 'Session Total Collection', value: fmtMoney(_stats['totalCollection']), icon: Icons.trending_up_rounded)),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(child: _HeroMetric(label: 'Due Fee Accounts', value: '${_stats['pendingFeeStudents'] ?? 0}', icon: Icons.receipt_long_outlined)),
                         ],
                       )
@@ -173,25 +224,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Column(
                         children: [
                           _HeroMetric(label: "Today's Fee Collection", value: fmtMoney(_stats['todayCollection']), icon: Icons.account_balance_wallet_outlined),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           _HeroMetric(label: 'Session Total Collection', value: fmtMoney(_stats['totalCollection']), icon: Icons.trending_up_rounded),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           _HeroMetric(label: 'Due Fee Accounts', value: '${_stats['pendingFeeStudents'] ?? 0}', icon: Icons.receipt_long_outlined),
                         ],
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
-              // KPI Grid (5-col desktop / 2-col mobile)
-              GridView.count(
+              // Compact KPI Grid (5-col desktop / 3-col tablet / 2-col mobile)
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: kpiCols,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: wide ? 1.55 : 1.38,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: kpiCols,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: wide ? 102 : 98,
+                ),
                 children: [
                   KpiCard(
                     value: '${_stats['students'] ?? 0}',
@@ -223,7 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
               // 2-Column Panels
               if (wide)
@@ -231,13 +284,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: _RunningBatchesPanel(batches: batches, onViewAll: () => widget.onNavigate('batches'))),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(child: _RecentReceiptsPanel(payments: payments, onViewAll: () => widget.onNavigate('fees'))),
                   ],
                 )
               else ...[
                 _RunningBatchesPanel(batches: batches, onViewAll: () => widget.onNavigate('batches')),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 _RecentReceiptsPanel(payments: payments, onViewAll: () => widget.onNavigate('fees')),
               ],
             ],
@@ -267,7 +320,7 @@ class _HeroActionPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
         decoration: BoxDecoration(
           color: filled ? const Color(0xFFF8FAFC) : Colors.white.withOpacity(0.14),
           borderRadius: BorderRadius.circular(999),
@@ -276,12 +329,12 @@ class _HeroActionPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: filled ? AppColors.lightSidebarTop : Colors.white),
-            const SizedBox(width: 6),
+            Icon(icon, size: 14, color: filled ? AppColors.lightSidebarTop : Colors.white),
+            const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: filled ? AppColors.lightSidebarTop : Colors.white,
               ),
@@ -303,28 +356,41 @@ class _HeroMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.white.withOpacity(0.18)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
-              const SizedBox(height: 6),
-              Text(value, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 11),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           Container(
-            width: 42,
-            height: 42,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(color: Colors.white.withOpacity(0.16), shape: BoxShape.circle),
-            child: Icon(icon, color: Colors.white, size: 20),
+            child: Icon(icon, color: Colors.white, size: 17),
           ),
         ],
       ),

@@ -83,8 +83,9 @@ if (-not (Test-Path (Join-Path $ReleaseDir "OJD_SMS_ERP.exe"))) {
 }
 
 # Stage official Visual C++ CRT redistributable DLLs if available (prevents VCRUNTIME140.dll errors)
+# Prefer standard desktop x64\Microsoft.VC*.CRT over onecore variants.
 $VsRedistSearch = Get-ChildItem -Path "C:\Program Files (x86)\Microsoft Visual Studio", "C:\Program Files\Microsoft Visual Studio" -Filter "vcruntime140.dll" -Recurse -ErrorAction SilentlyContinue |
-  Where-Object { $_.FullName -match 'CRT' -and $_.FullName -match 'x64' } |
+  Where-Object { $_.FullName -match 'CRT' -and $_.FullName -match 'x64' -and $_.FullName -notmatch 'onecore' } |
   Select-Object -First 1
 if ($VsRedistSearch) {
   $CrtDir = $VsRedistSearch.Directory.FullName
@@ -135,7 +136,8 @@ $Manifest = [ordered]@{
 }
 
 $ManifestPath = Join-Path $OutputDir "latest.json"
-$Manifest | ConvertTo-Json -Depth 4 | Set-Content -Path $ManifestPath -Encoding UTF8
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($ManifestPath, ($Manifest | ConvertTo-Json -Depth 4), $Utf8NoBom)
 
 Write-Host ""
 Write-Host "Build completed successfully!" -ForegroundColor Green
