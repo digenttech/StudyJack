@@ -18,7 +18,7 @@ class AppEnv {
   static const String appName = 'StudyJack';
 
   static const String defaultProductionBaseUrl =
-      'https://student-management-system-mern-mnmr.onrender.com/api/v1';
+      'https://studyjack.onrender.com/api/v1';
 
   static const String _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
 
@@ -35,7 +35,7 @@ class AppEnv {
       'objects.githubusercontent.com,'
       'release-assets.githubusercontent.com,'
       'githubusercontent.com,'
-      'student-management-system-mern-mnmr.onrender.com';
+      'studyjack.onrender.com';
 
   static const int defaultUpdateCheckIntervalSeconds = 300;
   static const String _definedCheckInterval =

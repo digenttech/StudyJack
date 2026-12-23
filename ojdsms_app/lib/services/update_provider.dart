@@ -33,8 +33,8 @@ class UpdateProvider extends ChangeNotifier {
   UpdateState _state = UpdateState.idle;
   String _currentVersion = AppEnv.appVersionOverride.isNotEmpty
       ? AppEnv.appVersionOverride
-      : '1.0.2';
-  int _currentBuild = int.tryParse(AppEnv.appBuildOverride) ?? 3;
+      : '1.0.3';
+  int _currentBuild = int.tryParse(AppEnv.appBuildOverride) ?? 4;
   bool _versionLoaded = false;
 
   UpdateManifest? _manifest;

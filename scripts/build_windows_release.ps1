@@ -1,5 +1,5 @@
 param(
-  [string]$ApiBaseUrl = "https://student-management-system-mern-mnmr.onrender.com/api/v1",
+  [string]$ApiBaseUrl = "https://studyjack.onrender.com/api/v1",
   [string]$UpdateManifestUrl = "",
   [string]$ReleaseBaseUrl = "",
   [string]$AllowedUpdateHosts = "",

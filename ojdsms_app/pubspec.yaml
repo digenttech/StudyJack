@@ -1,7 +1,7 @@
 name: ojdsms_app
 description: StudyJack application for Android and Windows with live .env-connected auto-updates.
 publish_to: 'none'
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -28,4 +28,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/studyjack_logo.png
 

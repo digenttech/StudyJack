@@ -85,23 +85,24 @@ class AppShell extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: Colors.white,
                       borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.28), width: 1.2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.14),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                          color: Colors.black.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'SJ',
-                      style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 13.5, letterSpacing: -0.4),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/studyjack_logo.png',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
                     ),
                   ),
                   const SizedBox(width: 10),

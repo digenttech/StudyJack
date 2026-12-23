@@ -134,21 +134,25 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 60,
-                  height: 60,
+                  width: 68,
+                  height: 68,
                   decoration: BoxDecoration(
-                    color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1.5),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        color: Colors.black.withValues(alpha: 0.28),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  alignment: Alignment.center,
-                  child: Text('SJ', style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: -0.6)),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.asset(
+                    'assets/images/studyjack_logo.png',
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.high,
+                  ),
                 ),
                 const SizedBox(height: 22),
                 const Text(
@@ -379,14 +383,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 42,
+                        height: 42,
                         decoration: BoxDecoration(
-                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1.2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                        alignment: Alignment.center,
-                        child: Text('SJ', style: TextStyle(color: top, fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: -0.4)),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.asset(
+                          'assets/images/studyjack_logo.png',
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.high,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

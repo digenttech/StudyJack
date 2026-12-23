@@ -1,9 +1,9 @@
 ; StudyJack - Production Windows Installer (Inno Setup 6)
 ; Build via:
-;   ISCC.exe /DAppVersion=1.0.2 /DBuildDir=..\..\build\windows\x64\runner\Release /DOutputDir=..\..\..\applications\windows OJD_SMS_ERP.iss
+;   ISCC.exe /DAppVersion=1.0.3 /DBuildDir=..\..\build\windows\x64\runner\Release /DOutputDir=..\..\..\applications\windows OJD_SMS_ERP.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.3"
 #endif
 
 #ifndef AppName

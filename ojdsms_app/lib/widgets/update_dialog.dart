@@ -255,19 +255,27 @@ class _UpdateBody extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
-                color: badgeBg,
                 borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: badgeFg.withValues(alpha: 0.28), width: 1.2),
               ),
-              child: Icon(
-                isSecurity
-                    ? Icons.security_update_warning_rounded
-                    : Icons.system_update_rounded,
-                color: badgeFg,
-                size: 25,
-              ),
+              clipBehavior: Clip.antiAlias,
+              child: isSecurity
+                  ? ColoredBox(
+                      color: badgeBg,
+                      child: Icon(
+                        Icons.security_update_warning_rounded,
+                        color: badgeFg,
+                        size: 25,
+                      ),
+                    )
+                  : Image.asset(
+                      'assets/images/studyjack_logo.png',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(

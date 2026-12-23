@@ -19,7 +19,7 @@ const buildAppUpdatePayload = (rawPlatform = 'android') => {
   const downloadUrl = isWindows ? cfg.windowsExeUrl : cfg.androidApkUrl;
   const sha256 = isWindows ? cfg.windowsExeSha256 : cfg.androidApkSha256;
   const fileSize = isWindows ? cfg.windowsExeSize : cfg.androidApkSize;
-  const version = cfg.latestVersion || '1.0.2';
+  const version = cfg.latestVersion || '1.0.3';
   const notes = cfg.releaseNotes.length
     ? cfg.releaseNotes
     : [`${cfg.appName} v${version} is available with improvements and fixes.`];

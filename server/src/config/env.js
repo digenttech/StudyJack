@@ -39,8 +39,8 @@ export const env = {
   appName: (process.env.APP_NAME || 'StudyJack').trim(),
   appUpdate: {
     appName: (process.env.APP_NAME || 'StudyJack').trim(),
-    latestVersion: (process.env.APP_LATEST_VERSION || process.env.APP_VERSION || '1.0.2').trim(),
-    latestBuild: Number(process.env.APP_LATEST_BUILD || process.env.APP_BUILD) || 3,
+    latestVersion: (process.env.APP_LATEST_VERSION || process.env.APP_VERSION || '1.0.3').trim(),
+    latestBuild: Number(process.env.APP_LATEST_BUILD || process.env.APP_BUILD) || 4,
     minSupportedVersion: (process.env.APP_MIN_SUPPORTED_VERSION || '').trim(),
     mandatory: parseBool(process.env.APP_UPDATE_MANDATORY, false),
     isSecurityUpdate: parseBool(process.env.APP_UPDATE_SECURITY, false),
@@ -96,6 +96,7 @@ export const env = {
     process.env.CORS_ORIGINS,
     'http://localhost:5173',
     'http://127.0.0.1:5173',
+    'https://studyjack.onrender.com',
     'https://student-management-system-mern-1.onrender.com',
     'https://student-management-system-mern-mnmr.onrender.com'
   ),

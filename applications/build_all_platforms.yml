@@ -1,9 +1,6 @@
-name: Build & Release OJD SMS ERP (Android & Windows)
+name: Build & Release StudyJack (Android & Windows)
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       mandatory:
@@ -17,7 +14,7 @@ on:
         type: boolean
         default: false
       min_supported_version:
-        description: 'Minimum supported version (e.g. 1.0.0). Older installs must update.'
+        description: 'Minimum supported version (e.g. 1.0.2). Older installs must update.'
         required: false
         type: string
         default: ''
@@ -25,7 +22,7 @@ on:
         description: 'Release notes (one item per line)'
         required: false
         type: string
-        default: 'Bug fixes and performance improvements.'
+        default: 'New StudyJack brand logo, performance improvements, and bug fixes.'
       publish_release:
         description: 'Publish artifacts to GitHub Releases'
         required: false
@@ -36,7 +33,7 @@ permissions:
   contents: write
 
 env:
-  API_BASE_URL: https://student-management-system-mern-mnmr.onrender.com/api/v1
+  API_BASE_URL: https://studyjack.onrender.com/api/v1
   APP_DIR: ojdsms_app
 
 jobs:
@@ -51,14 +48,42 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Extract app version & tag
+        id: meta
+        run: |
+          FULL=$(grep -E '^version:' "${{ env.APP_DIR }}/pubspec.yaml" | head -n1 | awk '{print $2}' | tr -d '\r')
+          VER=$(echo "$FULL" | cut -d'+' -f1)
+          BUILD=$(echo "$FULL" | cut -s -d'+' -f2)
+          BUILD=${BUILD:-1}
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$VER"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - working-directory: ${{ env.APP_DIR }}
         run: |
           flutter pub get
-          flutter build apk --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+          flutter build apk --release \
+            --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} \
+            --dart-define=APP_VERSION=${{ steps.meta.outputs.version }} \
+            --dart-define=APP_BUILD=${{ steps.meta.outputs.build }}
+      - name: Package APK & checksum
+        run: |
+          mkdir -p dist/android
+          APK_SRC="${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk"
+          APK_VER="StudyJack_Android_${{ steps.meta.outputs.version }}.apk"
+          cp "$APK_SRC" "dist/android/$APK_VER"
+          cp "$APK_SRC" "dist/android/StudyJack_Android.apk"
+          sha256sum "dist/android/$APK_VER" > "dist/android/$APK_VER.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: OJD_SMS_ERP_Android_APK
-          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          name: StudyJack_Android_APK
+          path: |
+            dist/android/StudyJack_Android*.apk
+            dist/android/StudyJack_Android*.sha256
 
   build-windows:
     runs-on: windows-latest
@@ -95,7 +120,7 @@ jobs:
           "@
           $notes = $notesRaw -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
           if (-not $notes -or $notes.Count -eq 0) {
-            $notes = @("OJD SMS ERP v${{ steps.meta.outputs.version }} Windows release.")
+            $notes = @("StudyJack v${{ steps.meta.outputs.version }} Windows release.")
           }
 
           $params = @{
@@ -113,10 +138,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OJD_SMS_ERP_Windows_Installer
+          name: StudyJack_Windows_Installer
           path: |
-            dist/windows/OJD_SMS_ERP_Setup_*.exe
-            dist/windows/OJD_SMS_ERP_Setup_*.exe.sha256
+            dist/windows/StudyJack_Setup_*.exe
+            dist/windows/StudyJack_Setup_*.exe.sha256
             dist/windows/latest.json
 
   release:
@@ -126,21 +151,22 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OJD_SMS_ERP_Windows_Installer
+          name: StudyJack_Windows_Installer
           path: release-assets/
       - uses: actions/download-artifact@v4
         with:
-          name: OJD_SMS_ERP_Android_APK
+          name: StudyJack_Android_APK
           path: release-assets/
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build-windows.outputs.tag }}
-          name: OJD SMS ERP v${{ needs.build-windows.outputs.version }}
+          name: StudyJack v${{ needs.build-windows.outputs.version }}
           generate_release_notes: true
           make_latest: true
           files: |
-            release-assets/OJD_SMS_ERP_Setup_*.exe
-            release-assets/OJD_SMS_ERP_Setup_*.exe.sha256
+            release-assets/StudyJack_Setup_*.exe
+            release-assets/StudyJack_Setup_*.exe.sha256
             release-assets/latest.json
-            release-assets/app-release.apk
+            release-assets/StudyJack_Android*.apk
+            release-assets/StudyJack_Android*.sha256
