@@ -10,9 +10,10 @@ void main() {
     expect(fmtDate(null), '—');
   });
 
-  test('SectionHold matches web configuration', () {
-    expect(SectionHold.isHeldTitle('Users & Control'), isTrue);
-    expect(SectionHold.isHeldPath('/admin/users'), isTrue);
+  test('SectionHold has all sections unheld and active', () {
+    expect(SectionHold.isHeldTitle('Users & Control'), isFalse);
+    expect(SectionHold.isHeldTitle('Attendance'), isFalse);
+    expect(SectionHold.isHeldPath('/admin/users'), isFalse);
     expect(SectionHold.isHeldPath('/students'), isFalse);
   });
 

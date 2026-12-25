@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,7 +43,7 @@ class UpdateProvider extends ChangeNotifier {
   String? _errorMessage;
   int _receivedBytes = 0;
   int _totalBytes = 0;
-  File? _verifiedInstaller;
+  dynamic _verifiedInstaller;
   bool _dialogShownForCurrentVersion = false;
   bool _autoPromptPending = false;
 
@@ -62,12 +61,14 @@ class UpdateProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   int get receivedBytes => _receivedBytes;
   int get totalBytes => _totalBytes;
-  File? get verifiedInstaller => _verifiedInstaller;
+  dynamic get verifiedInstaller => _verifiedInstaller;
   bool get dialogShownForCurrentVersion => _dialogShownForCurrentVersion;
   bool get autoPromptPending => _autoPromptPending;
 
   bool get isSupportedPlatform =>
-      !kIsWeb && (Platform.isAndroid || Platform.isWindows);
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.windows);
 
   double? get downloadProgress {
     if (_totalBytes <= 0) return null;
@@ -344,15 +345,16 @@ class UpdateProvider extends ChangeNotifier {
       return;
     }
 
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     _state = UpdateState.installing;
     _errorMessage = null;
-    _statusMessage = !kIsWeb && Platform.isAndroid
+    _statusMessage = isAndroid
         ? 'Opening Android installer...'
         : 'Launching installer and restarting StudyJack...';
     notifyListeners();
 
     try {
-      if (!kIsWeb && Platform.isAndroid) {
+      if (isAndroid) {
         final result = await _service.launchAndroidInstaller(installer);
         if (result == UpdateInstallStatus.permissionRequired) {
           _state = UpdateState.permissionRequired;

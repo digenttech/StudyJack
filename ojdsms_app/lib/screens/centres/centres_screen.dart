@@ -38,13 +38,11 @@ class _CentresScreenState extends State<CentresScreen> with SingleTickerProvider
         ApiClient.instance.get(Endpoints.placements),
         ApiClient.instance.get(Endpoints.interviewTraining),
       ]);
-      List<Map<String, dynamic>> asList(dynamic v) =>
-          ((v is Map ? v['data'] : v) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       if (!mounted) return;
       setState(() {
-        _centres = asList(results[0]);
-        _placements = asList(results[1]);
-        _trainings = asList(results[2]);
+        _centres = parseApiList(results[0]);
+        _placements = parseApiList(results[1]);
+        _trainings = parseApiList(results[2]);
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);

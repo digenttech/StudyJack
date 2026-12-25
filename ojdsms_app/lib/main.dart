@@ -162,14 +162,17 @@ class _StaffWorkspaceState extends State<_StaffWorkspace> {
     NavItem(id: 'enquiries', label: 'Enquiry', icon: Icons.person_search_outlined, permKey: 'enquiries'),
     NavItem(id: 'seminars', label: 'Seminar Forms', icon: Icons.qr_code_2_rounded, permKey: 'seminar-forms'),
     NavItem(id: 'students', label: 'Students', icon: Icons.school_outlined, permKey: 'students'),
-    NavItem(id: 'batches', label: 'Batches', icon: Icons.calendar_today_outlined, permKey: 'batches'),
-    NavItem(id: 'fees', label: 'Fees & Coupons', icon: Icons.receipt_long_outlined, permKey: 'pay-fee'),
+    NavItem(id: 'batches', label: 'My Batches', icon: Icons.calendar_today_outlined, permKey: 'batches'),
+    NavItem(id: 'timetable', label: 'My Time Table', icon: Icons.grid_view_rounded, permKey: 'batches'),
+    NavItem(id: 'batch-setup', label: 'Days, Rooms & Slots', icon: Icons.meeting_room_outlined, permKey: 'batch-days'),
+    NavItem(id: 'fees', label: 'Fees & Pending', icon: Icons.receipt_long_outlined, permKey: 'pay-fee'),
+    NavItem(id: 'coupons', label: 'Coupon Codes', icon: Icons.local_offer_outlined, permKey: 'pay-fee'),
     NavItem(id: 'courses', label: 'Courses', icon: Icons.menu_book_outlined, permKey: 'courses'),
-    NavItem(id: 'attendance', label: 'Attendance', icon: Icons.fact_check_outlined, permKey: 'attendance', isHeld: true),
-    NavItem(id: 'centres', label: 'Centres & Placements', icon: Icons.business_outlined, permKey: 'centres', isHeld: true),
-    NavItem(id: 'exams', label: 'Exams & Questions', icon: Icons.workspace_premium_outlined, permKey: 'exams', isHeld: true),
-    NavItem(id: 'admin', label: 'Users & Control', icon: Icons.admin_panel_settings_outlined, permKey: 'users', isHeld: true),
-    NavItem(id: 'reports', label: 'Reports', icon: Icons.bar_chart_outlined, permKey: 'reports', isHeld: true),
+    NavItem(id: 'attendance', label: 'Attendance', icon: Icons.fact_check_outlined, permKey: 'attendance'),
+    NavItem(id: 'centres', label: 'Centres & Placements', icon: Icons.business_outlined, permKey: 'centres'),
+    NavItem(id: 'exams', label: 'Exams & Questions', icon: Icons.workspace_premium_outlined, permKey: 'exams'),
+    NavItem(id: 'admin', label: 'Users & Control', icon: Icons.admin_panel_settings_outlined, permKey: 'users'),
+    NavItem(id: 'reports', label: 'Reports', icon: Icons.bar_chart_outlined, permKey: 'reports'),
   ];
 
   @override
@@ -223,13 +226,22 @@ class _StaffWorkspaceState extends State<_StaffWorkspace> {
         );
         break;
       case 'batches':
-        body = const BatchesScreen();
+        body = const BatchesScreen(key: ValueKey('batches-list'), initialTab: 0);
+        break;
+      case 'timetable':
+        body = const BatchesScreen(key: ValueKey('batches-tt'), initialTab: 1);
+        break;
+      case 'batch-setup':
+        body = const BatchesScreen(key: ValueKey('batches-setup'), initialTab: 2);
         break;
       case 'attendance':
         body = const AttendanceScreen();
         break;
       case 'fees':
-        body = const FeesScreen();
+        body = const FeesScreen(key: ValueKey('fees-main'), initialTab: 0);
+        break;
+      case 'coupons':
+        body = const FeesScreen(key: ValueKey('fees-coupons'), initialTab: 3);
         break;
       case 'courses':
         body = const CoursesScreen();

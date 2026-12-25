@@ -30,7 +30,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     setState(() => _loading = true);
     try {
       final res = await ApiClient.instance.get('${Endpoints.attendance}/batches');
-      final list = ((res is Map ? res['data'] : res) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final list = parseApiList(res);
       if (!mounted) return;
       setState(() => _batches = list);
       if (list.isNotEmpty) _selectBatch(list.first);
@@ -158,10 +158,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             child: _loading
                 ? const AppLoading(label: 'Loading attendance...')
                 : _entries.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.fact_check_outlined,
-                        title: 'No students in selected batch',
-                        subtitle: 'Assign students to a batch to mark daily attendance.',
+                    ? const Align(
+                        alignment: Alignment.topCenter,
+                        child: EmptyState(
+                          icon: Icons.fact_check_outlined,
+                          title: 'No students in selected batch',
+                          subtitle: 'Assign students to a batch to mark daily attendance.',
+                        ),
                       )
                     : ListView.separated(
                         itemCount: _entries.length,

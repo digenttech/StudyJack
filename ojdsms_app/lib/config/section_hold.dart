@@ -1,21 +1,8 @@
-/// Exact mirror of client/src/config/sectionHold.js.
+/// Section hold configuration — all sections are currently active (unheld).
 class SectionHold {
-  static const Set<String> heldTitles = {
-    'Attendance',
-    'Centres & Placements',
-    'Exams',
-    'Users & Control',
-    'Reports',
-  };
+  static const Set<String> heldTitles = {};
 
-  static const List<String> heldPrefixes = [
-    '/attendance',
-    '/centres',
-    '/form-allocations',
-    '/exams',
-    '/admin',
-    '/reports',
-  ];
+  static const List<String> heldPrefixes = [];
 
   static bool isHeldTitle(String title) => heldTitles.contains(title);
 
@@ -27,4 +14,3 @@ class SectionHold {
     );
   }
 }
-

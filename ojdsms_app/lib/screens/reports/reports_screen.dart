@@ -29,12 +29,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ApiClient.instance.get('${Endpoints.reports}/course-wise'),
         ApiClient.instance.get('${Endpoints.reports}/month-wise'),
       ]);
-      List<Map<String, dynamic>> asList(dynamic v) =>
-          ((v is Map ? (v['rows'] ?? v['data']) : v) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       if (!mounted) return;
       setState(() {
-        _courseWise = asList(results[0]);
-        _monthWise = asList(results[1]);
+        _courseWise = parseApiList(results[0], 'rows');
+        _monthWise = parseApiList(results[1], 'rows');
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);

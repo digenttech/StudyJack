@@ -50,23 +50,27 @@ class AppColors {
 }
 
 class AppTheme {
-  static const String fontFamily = 'PlusJakartaSans';
+  /// Refined executive dual-font pairing:
+  /// - [displayFont] (`SpaceGrotesk`): sharp architectural headings, brand titles & hero KPIs.
+  /// - [fontFamily] (`Manrope`): ultra-legible, refined UI body, forms, tables & navigation.
+  static const String fontFamily = 'Manrope';
+  static const String displayFont = 'SpaceGrotesk';
 
   static TextTheme _buildTextTheme(Color primaryText, Color secondaryText, Color mutedText) {
     return TextTheme(
-      displayLarge: TextStyle(fontFamily: fontFamily, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.9, height: 1.15, color: primaryText),
-      displayMedium: TextStyle(fontFamily: fontFamily, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.2, color: primaryText),
-      headlineMedium: TextStyle(fontFamily: fontFamily, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.4, height: 1.25, color: primaryText),
-      headlineSmall: TextStyle(fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.28, color: primaryText),
-      titleLarge: TextStyle(fontFamily: fontFamily, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.25, height: 1.3, color: primaryText),
+      displayLarge: TextStyle(fontFamily: displayFont, fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -1.1, height: 1.12, color: primaryText),
+      displayMedium: TextStyle(fontFamily: displayFont, fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -0.8, height: 1.18, color: primaryText),
+      headlineMedium: TextStyle(fontFamily: displayFont, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.55, height: 1.24, color: primaryText),
+      headlineSmall: TextStyle(fontFamily: displayFont, fontSize: 18.5, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.26, color: primaryText),
+      titleLarge: TextStyle(fontFamily: displayFont, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.28, color: primaryText),
       titleMedium: TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.15, height: 1.32, color: primaryText),
       titleSmall: TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: -0.05, height: 1.35, color: primaryText),
-      bodyLarge: TextStyle(fontFamily: fontFamily, fontSize: 14.5, fontWeight: FontWeight.w500, letterSpacing: -0.05, height: 1.45, color: primaryText),
-      bodyMedium: TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w400, height: 1.42, color: secondaryText),
+      bodyLarge: TextStyle(fontFamily: fontFamily, fontSize: 14.5, fontWeight: FontWeight.w500, letterSpacing: -0.05, height: 1.46, color: primaryText),
+      bodyMedium: TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.44, color: secondaryText),
       bodySmall: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w500, height: 1.38, color: mutedText),
-      labelLarge: TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.05, color: primaryText),
-      labelMedium: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.1, color: secondaryText),
-      labelSmall: TextStyle(fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: mutedText),
+      labelLarge: TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.1, color: primaryText),
+      labelMedium: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.15, color: secondaryText),
+      labelSmall: TextStyle(fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.55, color: mutedText),
     );
   }
 
@@ -161,11 +165,14 @@ class AppTheme {
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        labelStyle: const TextStyle(fontFamily: fontFamily, fontSize: 12.5, fontWeight: FontWeight.w600),
+        backgroundColor: const Color(0xFFEFEDE7),
+        selectedColor: AppColors.lightPrimary.withValues(alpha: 0.16),
+        disabledColor: const Color(0xFFE5E1D8),
+        labelStyle: const TextStyle(fontFamily: fontFamily, fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.lightText),
+        secondaryLabelStyle: const TextStyle(fontFamily: fontFamily, fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.lightPrimary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         side: const BorderSide(color: AppColors.lightBorder),
-        selectedColor: AppColors.lightPrimary.withValues(alpha: 0.14),
         checkmarkColor: AppColors.lightPrimary,
       ),
       tabBarTheme: const TabBarThemeData(
@@ -186,7 +193,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.lightCard,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: const TextStyle(fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: AppColors.lightText),
+        titleTextStyle: const TextStyle(fontFamily: displayFont, fontSize: 18.5, fontWeight: FontWeight.w700, letterSpacing: -0.35, color: AppColors.lightText),
         contentTextStyle: const TextStyle(fontFamily: fontFamily, fontSize: 13.5, color: AppColors.lightTextSecondary, height: 1.45),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.lightBorder)),
       ),
@@ -284,11 +291,14 @@ class AppTheme {
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        labelStyle: const TextStyle(fontFamily: fontFamily, fontSize: 12.5, fontWeight: FontWeight.w600),
+        backgroundColor: AppColors.darkRaised,
+        selectedColor: AppColors.darkPrimary.withValues(alpha: 0.24),
+        disabledColor: const Color(0xFF131D2B),
+        labelStyle: const TextStyle(fontFamily: fontFamily, fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.darkTextSecondary),
+        secondaryLabelStyle: const TextStyle(fontFamily: fontFamily, fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.darkPrimary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        side: const BorderSide(color: AppColors.darkBorder),
-        selectedColor: AppColors.darkPrimary.withValues(alpha: 0.2),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        side: const BorderSide(color: Color(0xFF2B3F59)),
         checkmarkColor: AppColors.darkPrimary,
       ),
       tabBarTheme: const TabBarThemeData(
@@ -309,7 +319,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.darkCard,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: const TextStyle(fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: AppColors.darkText),
+        titleTextStyle: const TextStyle(fontFamily: displayFont, fontSize: 18.5, fontWeight: FontWeight.w700, letterSpacing: -0.35, color: AppColors.darkText),
         contentTextStyle: const TextStyle(fontFamily: fontFamily, fontSize: 13.5, color: AppColors.darkTextSecondary, height: 1.45),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.darkBorder)),
       ),

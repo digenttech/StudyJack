@@ -154,12 +154,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
       final sRes = results[0];
       final lk = results[1];
       setState(() {
-        _students = ((sRes is Map ? sRes['data'] : sRes) as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _courses = ((lk is Map ? lk['courses'] : []) as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
+        _students = parseApiList(sRes);
+        _courses = lk is Map ? parseApiList(lk['courses']) : [];
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);
@@ -741,21 +737,25 @@ class _StudentsScreenState extends State<StudentsScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                StatusBadge(label: 'Total: $totalCount', variant: BadgeVariant.info),
-                const SizedBox(width: 6),
-                StatusBadge(label: 'Running: $runningCount', variant: BadgeVariant.success),
-                const SizedBox(width: 6),
-                StatusBadge(label: 'Dropped: $droppedCount', variant: BadgeVariant.danger),
-                const SizedBox(width: 6),
-                StatusBadge(label: 'Offline: $offlineCount', variant: BadgeVariant.neutral),
-                const SizedBox(width: 6),
-                StatusBadge(label: 'Online: $onlineCount', variant: BadgeVariant.info),
-              ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  StatusBadge(label: 'Total: $totalCount', variant: BadgeVariant.info),
+                  const SizedBox(width: 6),
+                  StatusBadge(label: 'Running: $runningCount', variant: BadgeVariant.success),
+                  const SizedBox(width: 6),
+                  StatusBadge(label: 'Dropped: $droppedCount', variant: BadgeVariant.danger),
+                  const SizedBox(width: 6),
+                  StatusBadge(label: 'Offline: $offlineCount', variant: BadgeVariant.neutral),
+                  const SizedBox(width: 6),
+                  StatusBadge(label: 'Online: $onlineCount', variant: BadgeVariant.info),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -801,10 +801,18 @@ class _StudentsScreenState extends State<StudentsScreen> {
             child: _loading
                 ? const AppLoading(label: 'Loading students...')
                 : filtered.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.school_outlined,
-                        title: 'No students found',
-                        subtitle: 'Try adjusting your search or filters, or add a new admission.',
+                    ? Align(
+                        alignment: Alignment.topCenter,
+                        child: EmptyState(
+                          icon: Icons.school_outlined,
+                          title: 'No students found',
+                          subtitle: 'Try adjusting your search or filters, or add a new admission.',
+                          action: ElevatedButton.icon(
+                            onPressed: () => _openAdmissionWizard(),
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text('New Admission'),
+                          ),
+                        ),
                       )
                     : RefreshIndicator(
                         onRefresh: _load,

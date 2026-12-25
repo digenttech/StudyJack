@@ -117,7 +117,7 @@ class AppShell extends StatelessWidget {
                               child: Text(
                                 'StudyJack',
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5, letterSpacing: -0.2),
+                                style: TextStyle(color: Colors.white, fontFamily: AppTheme.displayFont, fontWeight: FontWeight.w700, fontSize: 16.5, letterSpacing: -0.3),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -521,10 +521,10 @@ class AppShell extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: isDesktop ? 17.5 : (isVeryCompact ? 15 : 15.5),
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: isDesktop ? 18 : (isVeryCompact ? 15.5 : 16),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.35,
                     color: Colors.white,
                   ),
                 ),

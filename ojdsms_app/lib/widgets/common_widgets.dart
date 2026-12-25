@@ -9,6 +9,15 @@ String fmtMoney(dynamic n) {
   return '₹${f.format(val)}';
 }
 
+/// Safely extracts a list of JSON maps from plain arrays or paginated `{ items, data }` envelopes.
+List<Map<String, dynamic>> parseApiList(dynamic raw, [String? altKey]) {
+  final value = raw is Map
+      ? ((altKey != null ? raw[altKey] : null) ?? raw['items'] ?? raw['data'])
+      : raw;
+  if (value is! List) return [];
+  return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+}
+
 /// ALWAYS formats date as dd/mm/yy regardless of OS/system locale.
 String fmtDate(dynamic d) {
   if (d == null) return '—';
@@ -184,10 +193,10 @@ class AppFormDialog extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontFamily: AppTheme.fontFamily,
-                            fontSize: isCompact ? 16.5 : 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.35,
+                            fontFamily: AppTheme.displayFont,
+                            fontSize: isCompact ? 17 : 18.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
                             height: 1.2,
                             color: isDark ? AppColors.darkText : AppColors.lightText,
                           ),
@@ -475,10 +484,10 @@ class KpiCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: isDark ? AppColors.darkText : AppColors.lightText,
                   ),
@@ -593,20 +602,27 @@ class AppLoading extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PulsingRing(color: primary),
-            const SizedBox(height: 14),
-            Text(
-              label,
-              style: TextStyle(
-                color: isDark ? AppColors.darkMuted : AppColors.lightMuted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+        child: FadeSlideEntrance(
+          offsetY: 8,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StudyJackLoader(color: primary, size: 78),
+              const SizedBox(height: 16),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: AppTheme.displayFont,
+                  color: isDark ? AppColors.darkText : AppColors.lightText,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 9),
+              LoaderDots(color: primary),
+            ],
+          ),
         ),
       ),
     );

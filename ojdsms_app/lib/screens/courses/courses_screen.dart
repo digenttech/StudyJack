@@ -29,7 +29,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       final res = await ApiClient.instance.get(Endpoints.courses);
       if (!mounted) return;
       setState(() {
-        _courses = ((res is Map ? res['data'] : res) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _courses = parseApiList(res);
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);
@@ -233,10 +233,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
             child: _loading
                 ? const AppLoading(label: 'Loading courses...')
                 : _courses.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.menu_book_outlined,
-                        title: 'No courses available yet',
-                        subtitle: 'Create a course to set fees, duration, and syllabus.',
+                    ? const Align(
+                        alignment: Alignment.topCenter,
+                        child: EmptyState(
+                          icon: Icons.menu_book_outlined,
+                          title: 'No courses available yet',
+                          subtitle: 'Create a course to set fees, duration, and syllabus.',
+                        ),
                       )
                     : RefreshIndicator(
                         onRefresh: _load,

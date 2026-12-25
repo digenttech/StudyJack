@@ -36,12 +36,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
         ApiClient.instance.get(Endpoints.users),
         ApiClient.instance.get(Endpoints.finYears),
       ]);
-      List<Map<String, dynamic>> asList(dynamic v) =>
-          ((v is Map ? v['data'] : v) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       if (!mounted) return;
       setState(() {
-        _users = asList(results[0]);
-        _years = asList(results[1]);
+        _users = parseApiList(results[0]);
+        _years = parseApiList(results[1]);
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);

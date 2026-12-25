@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -25,12 +26,10 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final res = await ApiClient.instance.get(Endpoints.seminarForms);
+      final res = await ApiClient.instance.get(Endpoints.seminarForms, forceRefresh: true);
       if (!mounted) return;
       setState(() {
-        _forms = ((res is Map ? res['data'] : res) as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
+        _forms = parseApiList(res);
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);
@@ -47,6 +46,7 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
     final timeCtrl = TextEditingController(text: (existing?['seminarTime'] ?? '').toString());
     final descCtrl = TextEditingController(text: (existing?['description'] ?? '').toString());
     bool saving = false;
+    String? dialogError;
 
     await showAppDialog<void>(
       context: context,
@@ -63,10 +63,13 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
                   ? null
                   : () async {
                       if (titleCtrl.text.trim().isEmpty) {
-                        showToast(context, 'Please enter a form title', isError: true);
+                        setLocal(() => dialogError = 'Please enter a seminar form title.');
                         return;
                       }
-                      setLocal(() => saving = true);
+                      setLocal(() {
+                        saving = true;
+                        dialogError = null;
+                      });
                       final payload = {
                         'title': titleCtrl.text.trim(),
                         'description': descCtrl.text.trim(),
@@ -84,10 +87,14 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (mounted) {
                           showToast(context, 'Seminar form saved');
-                          _load();
+                          await _load();
                         }
                       } catch (e) {
-                        if (mounted) showToast(context, e.toString(), isError: true);
+                        if (ctx.mounted) {
+                          setLocal(() => dialogError = e.toString());
+                        } else if (mounted) {
+                          showToast(context, e.toString(), isError: true);
+                        }
                       } finally {
                         if (ctx.mounted) setLocal(() => saving = false);
                       }
@@ -99,6 +106,29 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (dialogError != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, size: 17, color: AppColors.danger),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          dialogError!,
+                          style: const TextStyle(color: AppColors.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title *')),
               const SizedBox(height: 12),
               TextField(
@@ -134,9 +164,7 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
     List<Map<String, dynamic>> rows = [];
     try {
       final res = await ApiClient.instance.get('${Endpoints.seminarForms}/$id/responses');
-      rows = ((res is Map ? res['data'] : res) as List? ?? [])
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
+      rows = parseApiList(res);
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);
       return;
@@ -215,10 +243,13 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
             child: _loading
                 ? const AppLoading(label: 'Loading seminar forms...')
                 : _forms.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.qr_code_2_rounded,
-                        title: 'No seminar forms created',
-                        subtitle: 'Create a form to generate a shareable registration link.',
+                    ? const Align(
+                        alignment: Alignment.topCenter,
+                        child: EmptyState(
+                          icon: Icons.qr_code_2_rounded,
+                          title: 'No seminar forms created',
+                          subtitle: 'Create a form to generate a shareable registration link.',
+                        ),
                       )
                     : RefreshIndicator(
                         onRefresh: _load,

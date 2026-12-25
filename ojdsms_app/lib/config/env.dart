@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 /// Central environment config for StudyJack.
@@ -58,9 +57,14 @@ class AppEnv {
   /// Current platform query value sent to `/public/app-update`.
   static String get updatePlatform {
     if (kIsWeb) return 'web';
-    if (Platform.isAndroid) return 'android';
-    if (Platform.isWindows) return 'windows';
-    return 'other';
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return 'android';
+      case TargetPlatform.windows:
+        return 'windows';
+      default:
+        return 'other';
+    }
   }
 
   /// Live server `.env`-backed update endpoint.

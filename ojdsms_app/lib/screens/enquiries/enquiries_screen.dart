@@ -50,10 +50,10 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> with SingleTickerProv
       final sem = results[2];
       final lk = results[3];
       setState(() {
-        _walkins = ((w is Map ? w['data'] : w) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _online = ((o is Map ? o['data'] : o) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _seminarLeads = ((sem is Map ? sem['data'] : sem) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _courses = ((lk is Map ? lk['courses'] : []) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _walkins = parseApiList(w);
+        _online = parseApiList(o);
+        _seminarLeads = parseApiList(sem);
+        _courses = lk is Map ? parseApiList(lk['courses']) : [];
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);
@@ -393,10 +393,13 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> with SingleTickerProv
 
   Widget _buildWalkinList() {
     if (_walkins.isEmpty) {
-      return const EmptyState(
-        icon: Icons.person_search_outlined,
-        title: 'No walk-in enquiries found',
-        subtitle: 'Create a new enquiry to start tracking follow-ups.',
+      return const Align(
+        alignment: Alignment.topCenter,
+        child: EmptyState(
+          icon: Icons.person_search_outlined,
+          title: 'No walk-in enquiries found',
+          subtitle: 'Create a new enquiry to start tracking follow-ups.',
+        ),
       );
     }
     return RefreshIndicator(
@@ -505,7 +508,10 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> with SingleTickerProv
 
   Widget _buildOnlineList() {
     if (_online.isEmpty) {
-      return const EmptyState(icon: Icons.public_outlined, title: 'No online enquiries found');
+      return const Align(
+        alignment: Alignment.topCenter,
+        child: EmptyState(icon: Icons.public_outlined, title: 'No online enquiries found'),
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,
@@ -576,7 +582,10 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> with SingleTickerProv
 
   Widget _buildSeminarLeadsList() {
     if (_seminarLeads.isEmpty) {
-      return const EmptyState(icon: Icons.qr_code_2_rounded, title: 'No seminar leads yet');
+      return const Align(
+        alignment: Alignment.topCenter,
+        child: EmptyState(icon: Icons.qr_code_2_rounded, title: 'No seminar leads yet'),
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,

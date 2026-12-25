@@ -38,13 +38,11 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
         ApiClient.instance.get(Endpoints.questions),
         ApiClient.instance.get(Endpoints.results),
       ]);
-      List<Map<String, dynamic>> asList(dynamic v) =>
-          ((v is Map ? v['data'] : v) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       if (!mounted) return;
       setState(() {
-        _schedules = asList(results[0]);
-        _questions = asList(results[1]);
-        _results = asList(results[2]);
+        _schedules = parseApiList(results[0]);
+        _questions = parseApiList(results[1]);
+        _results = parseApiList(results[2]);
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);

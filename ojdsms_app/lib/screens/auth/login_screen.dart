@@ -169,12 +169,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 22),
                 const Text(
                   'StudyJack',
-                  style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -0.7),
+                  style: TextStyle(fontFamily: AppTheme.displayFont, color: Colors.white, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: -1.1),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Next-gen Academic, Student, Batch, Fee & Exam Portal across Android phones and Windows desktops.',
-                  style: TextStyle(color: Colors.white.withOpacity(0.84), fontSize: 14.5, height: 1.5),
+                  'Next-gen Academic, Student, Batch, Fee & Exam Portal across Web, Android phones and Windows desktops.',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.84), fontSize: 14.5, height: 1.5),
                 ),
                 const SizedBox(height: 24),
                 const Wrap(
@@ -221,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           : _mode == 'candidate'
                                               ? 'Candidate Exam Login'
                                               : 'Sign In to StudyJack',
-                                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                                  style: const TextStyle(fontFamily: AppTheme.displayFont, fontSize: 22.5, fontWeight: FontWeight.w700, letterSpacing: -0.45),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
@@ -433,7 +433,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('StudyJack', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.3)),
+                            const Text('StudyJack', style: TextStyle(fontFamily: AppTheme.displayFont, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.45)),
                             Text('Smart Learning & ERP', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 11.5)),
                           ],
                         ),

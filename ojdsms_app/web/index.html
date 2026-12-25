@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="StudyJack — Smart Learning & ERP Portal.">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="StudyJack">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>StudyJack</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #0A111A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #sj-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: radial-gradient(circle at 50% 44%, #1A1635 0%, #0A111A 58%);
+      z-index: 9999;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #sj-splash.sj-hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .sj-ring-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sj-glow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,58,237,0.34), rgba(56,163,199,0.06) 55%, transparent 72%);
+      animation: sj-pulse 1.6s ease-in-out infinite;
+    }
+    .sj-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      padding: 3.5px;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(124,58,237,0.65) 140deg, #38A3C7 300deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: sj-spin 1.25s linear infinite;
+    }
+    .sj-ring-inner {
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      padding: 2px;
+      background: conic-gradient(from 180deg, transparent 0deg, rgba(56,163,199,0.4) 130deg, rgba(124,58,237,0.5) 230deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: sj-spin-rev 1.8s linear infinite;
+    }
+    .sj-logo {
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      object-fit: cover;
+      box-shadow: 0 8px 24px rgba(124,58,237,0.42);
+      position: relative;
+      z-index: 2;
+    }
+    .sj-title {
+      color: #EDF2F7;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .sj-dots {
+      display: flex;
+      gap: 7px;
+      margin-top: -8px;
+    }
+    .sj-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38A3C7;
+      animation: sj-dot 1s ease-in-out infinite;
+    }
+    .sj-dots span:nth-child(2) { animation-delay: 0.16s; background: #7C3AED; }
+    .sj-dots span:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes sj-spin { to { transform: rotate(360deg); } }
+    @keyframes sj-spin-rev { to { transform: rotate(-360deg); } }
+    @keyframes sj-pulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.7; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    @keyframes sj-dot {
+      0%, 100% { transform: translateY(0); opacity: 0.35; }
+      50% { transform: translateY(-4px); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="sj-splash" aria-label="Loading StudyJack">
+    <div class="sj-ring-wrap">
+      <div class="sj-glow"></div>
+      <div class="sj-ring"></div>
+      <div class="sj-ring-inner"></div>
+      <img class="sj-logo" src="icons/Icon-192.png" alt="StudyJack" />
+    </div>
+    <div class="sj-title">Opening StudyJack</div>
+    <div class="sj-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('sj-splash');
+      if (el) {
+        el.classList.add('sj-hide');
+        setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 420);
+      }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

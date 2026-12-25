@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +14,7 @@ String _formatBytes(int bytes) {
   return '${(bytes / 1024).toStringAsFixed(0)} KB';
 }
 
-bool get _isAndroid => !kIsWeb && Platform.isAndroid;
+bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 /// Non-dismissible full-screen gate shown for mandatory / security updates.
 class MandatoryUpdateGate extends StatelessWidget {

@@ -144,26 +144,29 @@ Future<T?> showAppDialog<T>({
   );
 }
 
-/// Smooth breathing pulse loader accent.
-class PulsingRing extends StatefulWidget {
-  final Color color;
+/// Signature StudyJack branded loader:
+/// - New purple "J" graduation-cap logo inside a rounded tile
+/// - Smooth rotating dual-tone gradient orbit arc (`#7C3AED` → `#38A3C7`)
+/// - Gentle breathing halo glow & clean reduced-motion fallback
+class StudyJackLoader extends StatefulWidget {
+  final Color? color;
   final double size;
 
-  const PulsingRing({
+  const StudyJackLoader({
     super.key,
-    required this.color,
-    this.size = 46,
+    this.color,
+    this.size = 76,
   });
 
   @override
-  State<PulsingRing> createState() => _PulsingRingState();
+  State<StudyJackLoader> createState() => _StudyJackLoaderState();
 }
 
-class _PulsingRingState extends State<PulsingRing> with SingleTickerProviderStateMixin {
+class _StudyJackLoaderState extends State<StudyJackLoader> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
 
   @override
   void dispose() {
@@ -173,38 +176,222 @@ class _PulsingRingState extends State<PulsingRing> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final accent = widget.color ?? const Color(0xFF38A3C7);
+    const violet = Color(0xFF7C3AED);
+    final disable = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final logoSize = widget.size * 0.56;
+
     return SizedBox(
       width: widget.size,
       height: widget.size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              final t = Curves.easeInOut.transform(_controller.value);
-              return Transform.scale(
-                scale: 0.78 + (t * 0.28),
-                child: Container(
-                  width: widget.size,
-                  height: widget.size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: widget.color.withValues(alpha: 0.14 - (t * 0.08)),
-                  ),
+          if (!disable)
+            AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                final angle = _controller.value * 6.283185307179586;
+                final pulse = 0.5 + 0.5 * (1 - (2 * (_controller.value - 0.5)).abs());
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Transform.scale(
+                      scale: 0.92 + (pulse * 0.14),
+                      child: Container(
+                        width: widget.size,
+                        height: widget.size,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              violet.withValues(alpha: 0.20 + pulse * 0.08),
+                              accent.withValues(alpha: 0.05),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Transform.rotate(
+                      angle: angle,
+                      child: CustomPaint(
+                        size: Size.square(widget.size * 0.88),
+                        painter: _OrbitArcPainter(
+                          primary: accent,
+                          secondary: violet,
+                          strokeWidth: 3.2,
+                        ),
+                      ),
+                    ),
+                    Transform.rotate(
+                      angle: -angle * 0.65,
+                      child: CustomPaint(
+                        size: Size.square(widget.size * 0.72),
+                        painter: _OrbitArcPainter(
+                          primary: violet.withValues(alpha: 0.45),
+                          secondary: accent.withValues(alpha: 0.25),
+                          strokeWidth: 1.8,
+                          sweepRadians: 2.1,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          Container(
+            width: logoSize,
+            height: logoSize,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(logoSize * 0.28),
+              boxShadow: [
+                BoxShadow(
+                  color: violet.withValues(alpha: 0.34),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
-              );
-            },
-          ),
-          SizedBox(
-            width: widget.size * 0.62,
-            height: widget.size * 0.62,
-            child: CircularProgressIndicator(strokeWidth: 2.8, color: widget.color),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset(
+              'assets/images/studyjack_logo.png',
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _OrbitArcPainter extends CustomPainter {
+  final Color primary;
+  final Color secondary;
+  final double strokeWidth;
+  final double sweepRadians;
+
+  const _OrbitArcPainter({
+    required this.primary,
+    required this.secondary,
+    this.strokeWidth = 3.0,
+    this.sweepRadians = 3.9,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: 0,
+        endAngle: 6.283185307179586,
+        colors: [
+          Colors.transparent,
+          secondary.withValues(alpha: 0.55),
+          primary,
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(rect);
+
+    canvas.drawArc(
+      rect.deflate(strokeWidth),
+      0,
+      sweepRadians,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _OrbitArcPainter oldDelegate) =>
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.sweepRadians != sweepRadians;
+}
+
+/// Animated three-dot wave indicator paired beneath the loader label.
+class _AnimatedLoaderDots extends StatefulWidget {
+  final Color color;
+  const _AnimatedLoaderDots({required this.color});
+
+  @override
+  State<_AnimatedLoaderDots> createState() => _AnimatedLoaderDotsState();
+}
+
+class _AnimatedLoaderDotsState extends State<_AnimatedLoaderDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 950),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return const SizedBox.shrink();
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final phase = (_controller.value + i * 0.22) % 1.0;
+            final wave = 1.0 - (2.0 * (phase - 0.5)).abs();
+            final opacity = 0.28 + (wave * 0.72);
+            final dy = -wave * 3.5;
+            return Transform.translate(
+              offset: Offset(0, dy),
+              child: Container(
+                width: 5.5,
+                height: 5.5,
+                margin: const EdgeInsets.symmetric(horizontal: 2.8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.color.withValues(alpha: opacity),
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+/// Backwards-compatible alias pointing to the upgraded [StudyJackLoader].
+class PulsingRing extends StatelessWidget {
+  final Color color;
+  final double size;
+
+  const PulsingRing({
+    super.key,
+    required this.color,
+    this.size = 76,
+  });
+
+  @override
+  Widget build(BuildContext context) => StudyJackLoader(color: color, size: size);
+}
+
+/// Reusable animated dots exported for [AppLoading].
+class LoaderDots extends StatelessWidget {
+  final Color color;
+  const LoaderDots({super.key, required this.color});
+
+  @override
+  Widget build(BuildContext context) => _AnimatedLoaderDots(color: color);
 }
 
 /// Animates numeric counters gracefully while keeping currency/formatting crisp.
