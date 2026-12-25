@@ -106,7 +106,9 @@ export const dashboardRouter = express.Router();
 
 dashboardRouter.get('/', asyncHandler(async (req, res) => {
   const ctx = getSessionContext(req);
-  const payload = await getOrSetCache(`dashboard:summary:${ctx.key}`, 20_000, async () => {
+  const includeFull = req.query.full === '1' || req.query.full === 'true';
+  const cacheKey = includeFull ? `dashboard:full:${ctx.key}` : `dashboard:summary:${ctx.key}`;
+  const payload = await getOrSetCache(cacheKey, 20_000, async () => {
     const todayKey = new Date().toISOString().slice(0, 10);
     const startOfDay = new Date(`${todayKey}T00:00:00.000Z`);
     const endOfDay = new Date(`${todayKey}T23:59:59.999Z`);
@@ -118,23 +120,16 @@ dashboardRouter.get('/', asyncHandler(async (req, res) => {
 
     const [
       enquiryGroups,
-      onlineEnquiries,
       students,
-      formAllocations,
       batches,
-      batchDays,
       attendanceMarkedToday,
       feeStats,
       todayFeeStats,
       pendingStudents,
       examsScheduled,
-      placements,
-      recentEnquiries,
-      recentStudents,
       runningBatchesList,
       recentPayments,
-      allCourses,
-      courseFeeCounts,
+      extra,
     ] = await Promise.all([
       prisma.enquiry.groupBy({
         by: ['isDead'],
@@ -146,22 +141,8 @@ dashboardRouter.get('/', asyncHandler(async (req, res) => {
         },
         _count: { _all: true },
       }),
-      Promise.all([
-        prisma.onlineEnquiry.count({ where: { convertedToEnquiry: false, ...sessionDateFilter(ctx, 'createdAt') } }),
-        prisma.enquiry.count({
-          where: {
-            isActive: true,
-            isDead: false,
-            convertedToStudent: false,
-            referenceBy: { equals: 'Online Registration', mode: 'insensitive' },
-            ...enqDateFilter,
-          },
-        }),
-      ]).then(([cbCount, regCount]) => cbCount + regCount),
       prisma.student.count({ where: { isActive: true, isDropped: false, ...stuDateFilter } }),
-      prisma.formAllocation.count({ where: { isActive: true, ...sessionDateFilter(ctx, 'issueDate') } }),
       prisma.batch.count({ where: { isActive: true, status: 'Running', ...batchDateFilter } }),
-      prisma.batchDay.count({ where: { isActive: true } }),
       todayInSession ? prisma.attendance.count({ where: { dateKey: todayKey } }) : Promise.resolve(0),
       prisma.feePayment.aggregate({ where: feeDateFilter, _sum: { totalAmount: true } }),
       todayInSession
@@ -174,21 +155,6 @@ dashboardRouter.get('/', asyncHandler(async (req, res) => {
         where: { isActive: true, isDropped: false, ...stuDateFilter, courseFees: { some: { outstandingAmt: { gt: 0 } } } },
       }),
       prisma.examSchedule.count({ where: { isActive: true, ...sessionDateFilter(ctx, 'examDate') } }),
-      prisma.placement.count({ where: { isActive: true, ...sessionDateFilter(ctx, 'dateOfJoining') } }),
-      prisma.enquiry.findMany({
-        where: { isActive: true, convertedToStudent: false, ...enqDateFilter },
-        relationLoadStrategy: 'join',
-        include: { courses: { select: { id: true, name: true } } },
-        orderBy: { createdAt: 'desc' },
-        take: 5,
-      }),
-      prisma.student.findMany({
-        where: { isActive: true, isDropped: false, ...stuDateFilter },
-        relationLoadStrategy: 'join',
-        include: { courseFees: { include: { course: { select: { id: true, name: true } } } } },
-        orderBy: [{ admissionDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
-        take: 5,
-      }),
       prisma.batch.findMany({
         where: { isActive: true, status: 'Running', ...batchDateFilter },
         relationLoadStrategy: 'join',
@@ -201,42 +167,86 @@ dashboardRouter.get('/', asyncHandler(async (req, res) => {
         take: 5,
       }),
       prisma.feePayment.findMany({ where: feeDateFilter, orderBy: { receivedDate: 'desc' }, take: 5 }),
-      prisma.course.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-      prisma.studentCourseFee.groupBy({
-        by: ['courseId'],
-        where: { student: { isActive: true, isDropped: false, ...stuDateFilter } },
-        _count: { _all: true },
-      }),
+      includeFull
+        ? Promise.all([
+            prisma.onlineEnquiry.count({ where: { convertedToEnquiry: false, ...sessionDateFilter(ctx, 'createdAt') } }),
+            prisma.enquiry.count({
+              where: {
+                isActive: true,
+                isDead: false,
+                convertedToStudent: false,
+                referenceBy: { equals: 'Online Registration', mode: 'insensitive' },
+                ...enqDateFilter,
+              },
+            }),
+            prisma.formAllocation.count({ where: { isActive: true, ...sessionDateFilter(ctx, 'issueDate') } }),
+            prisma.batchDay.count({ where: { isActive: true } }),
+            prisma.placement.count({ where: { isActive: true, ...sessionDateFilter(ctx, 'dateOfJoining') } }),
+            prisma.enquiry.findMany({
+              where: { isActive: true, convertedToStudent: false, ...enqDateFilter },
+              relationLoadStrategy: 'join',
+              include: { courses: { select: { id: true, name: true } } },
+              orderBy: { createdAt: 'desc' },
+              take: 5,
+            }),
+            prisma.student.findMany({
+              where: { isActive: true, isDropped: false, ...stuDateFilter },
+              relationLoadStrategy: 'join',
+              include: { courseFees: { include: { course: { select: { id: true, name: true } } } } },
+              orderBy: [{ admissionDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+              take: 5,
+            }),
+            prisma.course.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+            prisma.studentCourseFee.groupBy({
+              by: ['courseId'],
+              where: { student: { isActive: true, isDropped: false, ...stuDateFilter } },
+              _count: { _all: true },
+            }),
+          ])
+        : Promise.resolve(null),
     ]);
 
     const enquiries = enquiryGroups.find((g) => g.isDead === false)?._count._all || 0;
     const deadEnquiries = enquiryGroups.find((g) => g.isDead === true)?._count._all || 0;
-    const countByCourse = new Map(courseFeeCounts.map((g) => [g.courseId, g._count._all]));
 
-    const courseBreakdown = allCourses.map((c) => ({
-      name: c.name,
-      students: countByCourse.get(c.id) || 0,
-    }));
-
-    return {
+    const base = {
       enquiries,
       deadEnquiries,
-      onlineEnquiries,
       students,
-      formAllocations,
       batches,
-      batchDays,
       attendanceMarkedToday,
       totalCollection: feeStats._sum.totalAmount || 0,
       todayCollection: todayFeeStats._sum.totalAmount || 0,
       pendingFeeStudents: pendingStudents,
       examsScheduled,
+      runningBatchesList: formatApi(runningBatchesList),
+      recentPayments: formatApi(recentPayments),
+    };
+
+    if (!extra) return base;
+
+    const [
+      cbCount,
+      regCount,
+      formAllocations,
+      batchDays,
+      placements,
+      recentEnquiries,
+      recentStudents,
+      allCourses,
+      courseFeeCounts,
+    ] = extra;
+    const countByCourse = new Map(courseFeeCounts.map((g) => [g.courseId, g._count._all]));
+
+    return {
+      ...base,
+      onlineEnquiries: cbCount + regCount,
+      formAllocations,
+      batchDays,
       placements,
       recentEnquiries: formatApi(recentEnquiries),
       recentStudents: formatApi(recentStudents),
-      runningBatchesList: formatApi(runningBatchesList),
-      recentPayments: formatApi(recentPayments),
-      courseBreakdown,
+      courseBreakdown: allCourses.map((c) => ({ name: c.name, students: countByCourse.get(c.id) || 0 })),
     };
   });
 

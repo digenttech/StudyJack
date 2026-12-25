@@ -5,6 +5,7 @@ class UserModel {
   final String email;
   final String roleType;
   final String mobile;
+  final String otherContact;
   final String photoUrl;
   final String? studentId;
   final String? studentCode;
@@ -23,6 +24,7 @@ class UserModel {
     this.email = '',
     required this.roleType,
     this.mobile = '',
+    this.otherContact = '',
     this.photoUrl = '',
     this.studentId,
     this.studentCode,
@@ -44,6 +46,7 @@ class UserModel {
       email: (json['email'] ?? '').toString(),
       roleType: (json['roleType'] ?? 'Admin').toString(),
       mobile: (json['mobile'] ?? '').toString(),
+      otherContact: (json['otherContact'] ?? '').toString(),
       photoUrl: (json['photoUrl'] ?? '').toString(),
       studentId: json['studentId']?.toString(),
       studentCode: json['studentCode']?.toString(),
@@ -58,6 +61,8 @@ class UserModel {
   }
 
   bool get isStudent => roleType == 'Student' && !isCandidate;
+  bool get isFaculty => roleType == 'Faculty';
+  bool get isAdmin => roleType == 'Admin';
   bool get isLeadAccount =>
       isStudent && (hasPurchasedCourse == false || ((studentId == null || studentId!.isEmpty) && (enquiryId != null && enquiryId!.isNotEmpty)));
 

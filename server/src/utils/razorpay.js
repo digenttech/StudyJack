@@ -10,7 +10,11 @@ export const isRazorpayConfigured = () =>
 
 const getAuthHeader = () => {
   if (!isRazorpayConfigured()) {
-    const err = new Error('Razorpay credentials are not configured on the server');
+    const missing = [
+      !env.razorpay?.keyId ? 'RAZORPAY_KEY_ID' : null,
+      !env.razorpay?.keySecret ? 'RAZORPAY_KEY_SECRET' : null,
+    ].filter(Boolean);
+    const err = new Error(`Razorpay is not configured on this server (missing: ${missing.join(', ')}).`);
     err.statusCode = 503;
     throw err;
   }

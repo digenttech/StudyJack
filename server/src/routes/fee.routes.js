@@ -148,8 +148,9 @@ router.get('/pending', asyncHandler(async (req, res) => {
         take: pg.limit,
       }),
     ]);
+    const valid = feeEntries.filter((cf) => cf.student);
     return res.json({
-      items: feeEntries.map(mapPending),
+      items: valid.map(mapPending),
       total,
       limit: pg.limit,
       offset: pg.offset,
@@ -164,7 +165,7 @@ router.get('/pending', asyncHandler(async (req, res) => {
     orderBy: { student: { createdAt: 'desc' } },
     ...(pg.hasLimit ? { skip: pg.offset, take: pg.limit } : {}),
   });
-  res.json(feeEntries.map(mapPending));
+  res.json(feeEntries.filter((cf) => cf.student).map(mapPending));
 }));
 
 router.get('/fee-watch', asyncHandler(async (req, res) => {
@@ -197,7 +198,7 @@ router.get('/fee-watch', asyncHandler(async (req, res) => {
     (byKey[k] ||= []).push(p.amountPaid);
   }
 
-  const rows = feeEntries.map((cf) => {
+  const rows = feeEntries.filter((cf) => cf.student).map((cf) => {
     const k = `${cf.student.studentCode}_${cf.courseId}`;
     const instPaid = byKey[k] || [];
     const row = {

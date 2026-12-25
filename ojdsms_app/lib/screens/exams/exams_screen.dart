@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 class ExamsScreen extends StatefulWidget {
@@ -55,11 +56,13 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       child: Column(
         children: [
           TabBar(
             controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Schedules (${_schedules.length})'),
               Tab(text: 'Questions (${_questions.length})'),
@@ -69,7 +72,7 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
           const SizedBox(height: 12),
           Expanded(
             child: _loading
-                ? const AppLoading()
+                ? const AppLoading(label: 'Loading exams...')
                 : TabBarView(
                     controller: _tabs,
                     children: [
@@ -80,14 +83,17 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
                               separatorBuilder: (_, __) => const SizedBox(height: 10),
                               itemBuilder: (_, i) {
                                 final s = _schedules[i];
-                                return AppCard(
-                                  child: ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text('${s['studentName'] ?? ''} · ${s['courseName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                                    subtitle: Text('${fmtDate(s['examDate'])} · ${s['examTime'] ?? ''} · Sem ${s['semester'] ?? 1}'),
-                                    trailing: StatusBadge(
-                                      label: s['isCompleted'] == true ? 'Completed' : (s['isActive'] == true ? 'Active' : 'Scheduled'),
-                                      variant: s['isCompleted'] == true ? BadgeVariant.success : BadgeVariant.info,
+                                return FadeSlideEntrance(
+                                  index: i,
+                                  child: AppCard(
+                                    child: ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text('${s['studentName'] ?? ''} · ${s['courseName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                      subtitle: Text('${fmtDate(s['examDate'])} · ${s['examTime'] ?? ''} · Sem ${s['semester'] ?? 1}'),
+                                      trailing: StatusBadge(
+                                        label: s['isCompleted'] == true ? 'Completed' : (s['isActive'] == true ? 'Active' : 'Scheduled'),
+                                        variant: s['isCompleted'] == true ? BadgeVariant.success : BadgeVariant.info,
+                                      ),
                                     ),
                                   ),
                                 );
@@ -100,14 +106,17 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
                               separatorBuilder: (_, __) => const SizedBox(height: 10),
                               itemBuilder: (_, i) {
                                 final q = _questions[i];
-                                return AppCard(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text((q['text'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-                                      const SizedBox(height: 4),
-                                      Text('Correct: Option ${q['correctOption']} · Marks: ${q['marks'] ?? 1}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-                                    ],
+                                return FadeSlideEntrance(
+                                  index: i,
+                                  child: AppCard(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text((q['text'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                        const SizedBox(height: 4),
+                                        Text('Correct: Option ${q['correctOption']} · Marks: ${q['marks'] ?? 1}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
@@ -119,12 +128,15 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
                               separatorBuilder: (_, __) => const SizedBox(height: 10),
                               itemBuilder: (_, i) {
                                 final r = _results[i];
-                                return AppCard(
-                                  child: ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text('${r['studentName'] ?? ''} (${r['studentCode'] ?? ''})', style: const TextStyle(fontWeight: FontWeight.w800)),
-                                    subtitle: Text('${r['courseName'] ?? ''} · ${r['marksObtained'] ?? 0}/${r['totalMarks'] ?? 0}'),
-                                    trailing: StatusBadge(label: '${r['percentage'] ?? 0}%', variant: BadgeVariant.success),
+                                return FadeSlideEntrance(
+                                  index: i,
+                                  child: AppCard(
+                                    child: ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text('${r['studentName'] ?? ''} (${r['studentCode'] ?? ''})', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                      subtitle: Text('${r['courseName'] ?? ''} · ${r['marksObtained'] ?? 0}/${r['totalMarks'] ?? 0}'),
+                                      trailing: StatusBadge(label: '${r['percentage'] ?? 0}%', variant: BadgeVariant.success),
+                                    ),
                                   ),
                                 );
                               },
@@ -137,4 +149,3 @@ class _ExamsScreenState extends State<ExamsScreen> with SingleTickerProviderStat
     );
   }
 }
-

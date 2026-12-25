@@ -88,5 +88,9 @@ export const seedInitialData = async () => {
     });
   }
 
-  await syncMissingStudentAccounts();
+  // Do not block startup hashing 4,000+ student accounts sequentially;
+  // student accounts are auto-provisioned lazily on first login in POST /auth/login.
+  if (process.env.SYNC_STUDENTS_ON_BOOT === 'true') {
+    syncMissingStudentAccounts().catch((err) => console.warn('Student sync warning:', err.message));
+  }
 };

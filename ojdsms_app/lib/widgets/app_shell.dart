@@ -6,6 +6,7 @@ import '../services/auth_provider.dart';
 import '../services/theme_provider.dart';
 import '../services/update_provider.dart';
 import '../theme/app_theme.dart';
+import 'app_animations.dart';
 import 'common_widgets.dart';
 import 'update_dialog.dart';
 
@@ -299,6 +300,126 @@ class AppShell extends StatelessWidget {
     );
   }
 
+  Future<void> _openProfileDialog(BuildContext context, AuthProvider auth) async {
+    final u = auth.user;
+    if (u == null) return;
+    if (isStudentPortal) {
+      onSelect('profile');
+      return;
+    }
+    final nameCtrl = TextEditingController(text: u.name);
+    final emailCtrl = TextEditingController(text: u.email);
+    final mobileCtrl = TextEditingController(text: u.mobile);
+    final otherCtrl = TextEditingController(text: u.otherContact);
+    bool saving = false;
+
+    await showAppDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AppFormDialog(
+          title: 'Edit Profile',
+          subtitle: '${u.roleType} • ${u.loginName}',
+          icon: Icons.person_outline_rounded,
+          maxWidth: 440,
+          actions: [
+            OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (nameCtrl.text.trim().isEmpty) {
+                        showToast(context, 'Full name is required', isError: true);
+                        return;
+                      }
+                      setLocal(() => saving = true);
+                      try {
+                        final msg = await auth.updateProfile(
+                          name: nameCtrl.text,
+                          email: emailCtrl.text,
+                          mobile: mobileCtrl.text,
+                          otherContact: otherCtrl.text,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) showToast(context, msg);
+                      } catch (e) {
+                        if (context.mounted) showToast(context, e.toString(), isError: true);
+                      } finally {
+                        if (ctx.mounted) setLocal(() => saving = false);
+                      }
+                    },
+              child: Text(saving ? 'Saving...' : 'Save Profile'),
+            ),
+          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Full Name *')),
+              const SizedBox(height: 12),
+              TextField(controller: emailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
+              const SizedBox(height: 12),
+              TextField(controller: mobileCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile')),
+              const SizedBox(height: 12),
+              TextField(controller: otherCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Alternate Contact')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openChangePasswordDialog(BuildContext context, AuthProvider auth) async {
+    final curCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    bool saving = false;
+
+    await showAppDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AppFormDialog(
+          title: 'Change Password',
+          subtitle: 'Update your account sign-in password',
+          icon: Icons.lock_outline_rounded,
+          maxWidth: 420,
+          actions: [
+            OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (curCtrl.text.isEmpty || newCtrl.text.length < 4) {
+                        showToast(context, 'Enter current password and a valid new password', isError: true);
+                        return;
+                      }
+                      setLocal(() => saving = true);
+                      try {
+                        final msg = await auth.changePassword(
+                          currentPassword: curCtrl.text,
+                          newPassword: newCtrl.text,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) showToast(context, msg);
+                      } catch (e) {
+                        if (context.mounted) showToast(context, e.toString(), isError: true);
+                      } finally {
+                        if (ctx.mounted) setLocal(() => saving = false);
+                      }
+                    },
+              child: Text(saving ? 'Updating...' : 'Update Password'),
+            ),
+          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: curCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Current Password *')),
+              const SizedBox(height: 12),
+              TextField(controller: newCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'New Password *')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopbar(BuildContext context, bool isDesktop) {
     final auth = context.watch<AuthProvider>();
     final theme = context.watch<ThemeProvider>();
@@ -306,19 +427,28 @@ class AppShell extends StatelessWidget {
     final isDark = theme.isDark;
     final top = isDark ? AppColors.darkSidebarTop : AppColors.lightSidebarTop;
     final mid = isDark ? AppColors.darkSidebarMid : AppColors.lightSidebarMid;
-    final glassFill = Colors.white.withOpacity(0.12);
-    final glassBorder = Colors.white.withOpacity(0.24);
+    final glassFill = Colors.white.withValues(alpha: 0.12);
+    final glassBorder = Colors.white.withValues(alpha: 0.24);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isVeryCompact = !isDesktop && screenWidth < 430;
 
     final topInset = MediaQuery.paddingOf(context).top;
     // Always add clean breathing room below the phone status bar / notch so top bar never merges.
-    final topPad = isDesktop ? topInset : (topInset > 0 ? topInset + 10.0 : 14.0);
-    final barHeight = isDesktop ? 68.0 : 58.0;
+    final topPad = isDesktop ? topInset : (topInset > 0 ? topInset + 8.0 : 12.0);
+    final barHeight = isDesktop ? 66.0 : 54.0;
+
+    String shortSession(String s) {
+      final m = RegExp(r'^\d{2}(\d{2})-\d{2}(\d{2})$').firstMatch(s.trim());
+      return m != null ? '${m.group(1)}-${m.group(2)}' : s;
+    }
+
+    final currentSession = auth.sessions.contains(auth.session) ? auth.session : auth.sessions.first;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
-        isDesktop ? 20 : 12,
+        isDesktop ? 20 : 10,
         topPad,
-        isDesktop ? 20 : 12,
+        isDesktop ? 20 : 10,
         isDesktop ? 0 : 6,
       ),
       constraints: BoxConstraints(minHeight: barHeight + topPad),
@@ -329,14 +459,14 @@ class AppShell extends StatelessWidget {
           colors: [top, mid],
         ),
         border: Border(
-          bottom: BorderSide(color: Colors.white.withOpacity(0.12)),
+          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
         ),
         boxShadow: isDesktop
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
-                  blurRadius: 8,
+                  color: Colors.black.withValues(alpha: 0.14),
+                  blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
               ],
@@ -353,38 +483,58 @@ class AppShell extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                     onTap: () => Scaffold.of(ctx).openDrawer(),
                     child: Container(
-                      width: 38,
-                      height: 38,
+                      width: isVeryCompact ? 34 : 38,
+                      height: isVeryCompact ? 34 : 38,
                       decoration: BoxDecoration(
                         color: glassFill,
                         shape: BoxShape.circle,
                         border: Border.all(color: glassBorder),
                       ),
-                      child: const Icon(Icons.menu_rounded, size: 20, color: Colors.white),
+                      child: const Icon(Icons.menu_rounded, size: 19, color: Colors.white),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: isVeryCompact ? 8 : 10),
             ],
             Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: isDesktop ? 17 : 15.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: Colors.white,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero).animate(anim),
+                    child: child,
+                  ),
+                ),
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    ...previousChildren,
+                    if (currentChild != null) currentChild,
+                  ],
+                ),
+                child: Text(
+                  title,
+                  key: ValueKey(title),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: isDesktop ? 17.5 : (isVeryCompact ? 15 : 15.5),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 6),
             if (!isStudentPortal) ...[
               Container(
-                height: isDesktop ? 34 : 32,
-                padding: EdgeInsets.symmetric(horizontal: isDesktop ? 12 : 8),
+                height: isDesktop ? 34 : 30,
+                padding: EdgeInsets.symmetric(horizontal: isDesktop ? 12 : (isVeryCompact ? 7 : 9)),
                 decoration: BoxDecoration(
                   color: glassFill,
                   borderRadius: BorderRadius.circular(999),
@@ -392,13 +542,31 @@ class AppShell extends StatelessWidget {
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: auth.sessions.contains(auth.session) ? auth.session : auth.sessions.first,
+                    value: currentSession,
                     isDense: true,
                     dropdownColor: top,
                     iconEnabledColor: Colors.white,
-                    iconSize: isDesktop ? 20 : 16,
+                    iconSize: isDesktop ? 20 : 15,
+                    selectedItemBuilder: (ctx) => auth.sessions
+                        .map(
+                          (s) => Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              isVeryCompact ? shortSession(s) : s,
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: isDesktop ? 12.5 : 11.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
                     style: TextStyle(
-                      fontSize: isDesktop ? 12.5 : 11.5,
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: isDesktop ? 12.5 : 12,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
@@ -414,7 +582,7 @@ class AppShell extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: isDesktop ? 8 : 6),
+              SizedBox(width: isDesktop ? 8 : 5),
             ] else ...[
               if (user?.batchMode != null && isDesktop) ...[
                 StatusBadge(
@@ -437,27 +605,39 @@ class AppShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 onTap: theme.toggle,
                 child: Container(
-                  width: 34,
-                  height: 34,
+                  width: isVeryCompact ? 31 : 34,
+                  height: isVeryCompact ? 31 : 34,
                   decoration: BoxDecoration(
                     color: glassFill,
                     shape: BoxShape.circle,
                     border: Border.all(color: glassBorder),
                   ),
-                  child: Icon(
-                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                    size: 17,
-                    color: Colors.white,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    transitionBuilder: (child, anim) => RotationTransition(
+                      turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
+                      child: ScaleTransition(scale: anim, child: child),
+                    ),
+                    child: Icon(
+                      isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                      key: ValueKey(isDark),
+                      size: isVeryCompact ? 16 : 17,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ),
-            SizedBox(width: isDesktop ? 8 : 6),
+            SizedBox(width: isDesktop ? 8 : 5),
             PopupMenuButton<String>(
               offset: const Offset(0, 44),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               onSelected: (val) async {
-                if (val == 'check_updates') {
+                if (val == 'profile') {
+                  await _openProfileDialog(context, auth);
+                } else if (val == 'password') {
+                  await _openChangePasswordDialog(context, auth);
+                } else if (val == 'check_updates') {
                   await handleManualUpdateCheck(context);
                 } else if (val == 'logout') {
                   await auth.logout();
@@ -475,6 +655,26 @@ class AppShell extends StatelessWidget {
                   ),
                 ),
                 const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'profile',
+                  child: Row(
+                    children: [
+                      Icon(Icons.person_outline_rounded, size: 17),
+                      SizedBox(width: 8),
+                      Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'password',
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_outline_rounded, size: 17),
+                      SizedBox(width: 8),
+                      Text('Change Password', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
                 const PopupMenuItem(
                   value: 'check_updates',
                   child: Row(
@@ -498,8 +698,8 @@ class AppShell extends StatelessWidget {
                 ),
               ],
               child: Container(
-                height: 34,
-                padding: EdgeInsets.fromLTRB(4, 4, isDesktop ? 10 : 4, 4),
+                height: isVeryCompact ? 31 : 34,
+                padding: EdgeInsets.fromLTRB(3, 3, isDesktop ? 10 : 3, 3),
                 decoration: BoxDecoration(
                   color: glassFill,
                   borderRadius: BorderRadius.circular(999),
@@ -508,12 +708,13 @@ class AppShell extends StatelessWidget {
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 12,
+                      radius: isVeryCompact ? 11.5 : 12,
                       backgroundColor: Colors.white,
                       child: Text(
                         _initials(user?.name ?? 'U'),
                         style: TextStyle(
-                          fontSize: 10,
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w800,
                           color: top,
                         ),
@@ -575,9 +776,19 @@ class AppShell extends StatelessWidget {
                           left: false,
                           right: false,
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 220),
+                            duration: const Duration(milliseconds: 280),
                             switchInCurve: Curves.easeOutCubic,
                             switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, animation) => FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.025),
+                                  end: Offset.zero,
+                                ).animate(animation),
+                                child: child,
+                              ),
+                            ),
                             child: KeyedSubtree(
                               key: ValueKey(activeId),
                               child: child,
@@ -615,55 +826,65 @@ class _SidebarTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final held = item.isHeld || SectionHold.isHeldTitle(item.label);
-    return Material(
-      color: active ? activePill : Colors.transparent,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: active ? activePill : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: active ? activeText.withOpacity(0.12) : Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  item.icon,
-                  size: 16,
-                  color: active ? activeText : Colors.white.withOpacity(held ? 0.65 : 0.94),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active ? activeText : Colors.white.withOpacity(held ? 0.68 : 0.94),
-                  ),
-                ),
-              ),
-              if (held)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 28,
+                  height: 28,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(999),
+                    color: active ? activeText.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
-                    'Hold',
-                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                  child: Icon(
+                    item.icon,
+                    size: 16,
+                    color: active ? activeText : Colors.white.withValues(alpha: held ? 0.65 : 0.94),
                   ),
                 ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 13.5,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      color: active ? activeText : Colors.white.withValues(alpha: held ? 0.68 : 0.94),
+                    ),
+                  ),
+                ),
+                if (held)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'Hold',
+                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

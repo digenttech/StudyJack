@@ -53,6 +53,27 @@ const BATCH_INCLUDE = {
   syllabusProgress: { orderBy: { date: 'desc' } },
 };
 
+const isFacultyUser = (req) => req.user?.roleType === 'Faculty';
+
+const denyFacultyWrite = (req, res, next) => {
+  if (isFacultyUser(req)) {
+    return res.status(403).json({ message: 'Teachers can only view their assigned batches.' });
+  }
+  return next();
+};
+
+const batchSessionFilter = (ctx) =>
+  ctx?.start && ctx?.end
+    ? {
+        OR: [
+          { startDate: null, endDate: null },
+          { startDate: { lte: ctx.end }, endDate: null },
+          { startDate: null, endDate: { gte: ctx.start } },
+          { startDate: { lte: ctx.end }, endDate: { gte: ctx.start } },
+        ],
+      }
+    : {};
+
 export const batchRouter = express.Router();
 
 batchRouter.get('/timetable', asyncHandler(async (req, res) => {
@@ -62,7 +83,11 @@ batchRouter.get('/timetable', asyncHandler(async (req, res) => {
     prisma.classRoom.findMany({ where: { isActive: true }, orderBy: { seqNo: 'asc' } }),
     prisma.timeSchedule.findMany({ where: { isActive: true }, orderBy: { seqNo: 'asc' } }),
     prisma.batch.findMany({
-      where: { isActive: true, ...sessionOverlapFilter(ctx, 'startDate', 'endDate') },
+      where: {
+        isActive: true,
+        ...batchSessionFilter(ctx),
+        ...(isFacultyUser(req) ? { facultyId: req.user.id } : {}),
+      },
       relationLoadStrategy: 'join',
       include: {
         batchDays: true,
@@ -81,6 +106,12 @@ batchRouter.get('/timetable', asyncHandler(async (req, res) => {
     batches: formatApi(batches),
   });
 }));
+
+// Block all create/update/delete batch mutations for Faculty (teachers are view-only)
+batchRouter.post('*', denyFacultyWrite);
+batchRouter.put('*', denyFacultyWrite);
+batchRouter.patch('*', denyFacultyWrite);
+batchRouter.delete('*', denyFacultyWrite);
 
 // One-click standard defaults for Days, Class Rooms, and Time Slots (creates only missing ones)
 batchRouter.post('/setup-defaults', asyncHandler(async (req, res) => {
@@ -130,7 +161,11 @@ batchRouter.use('/', createCrudRouter(prisma.batch, {
   include: BATCH_INCLUDE,
   trackAudit: true,
   buildFilter: (req) => {
-    const filter = { isActive: true, ...sessionOverlapFilter(getSessionContext(req), 'startDate', 'endDate') };
+    const filter = {
+      isActive: true,
+      ...batchSessionFilter(getSessionContext(req)),
+      ...(isFacultyUser(req) ? { facultyId: req.user.id } : {}),
+    };
     if (req.query.status) filter.status = String(req.query.status);
     if (req.query.batchMode === 'Online' || req.query.batchMode === 'Offline') {
       filter.batchMode = req.query.batchMode;
@@ -147,13 +182,12 @@ batchRouter.use('/', createCrudRouter(prisma.batch, {
     assignFk(data, body, 'classRoom');
     assignFk(data, body, 'faculty');
     assignFk(data, body, 'centre');
-    if (body.startDate !== undefined) data.startDate = toDate(body.startDate, new Date());
-    if (body.endDate !== undefined) data.endDate = toDate(body.endDate, new Date(Date.now() + 90 * 86400000));
+    if (body.startDate !== undefined) data.startDate = body.startDate ? toDate(body.startDate, null) : null;
+    if (body.endDate !== undefined) data.endDate = body.endDate ? toDate(body.endDate, null) : null;
     if (Array.isArray(body.courses)) data.courses = relMany(body.courses, isNew);
 
     if (isNew) {
       data.centreId = data.centreId || req.user?.centre || null;
-      if (!data.endDate) data.endDate = new Date(Date.now() + 90 * 86400000);
       if (!data.name) {
         const seq = await nextSeqSuffix(prisma.batch, 'name', /BATCH-(\d+)$/, 0);
         data.name = `BATCH-${String(seq).padStart(2, '0')}`;

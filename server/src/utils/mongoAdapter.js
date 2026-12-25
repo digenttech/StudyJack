@@ -483,7 +483,7 @@ async function hydrateDocs(modelKey, docs, include, select) {
             .find({ _id: { $in: fkIds.flatMap(toIdCandidates) } })
             .toArray();
           const hydrated = await hydrateDocs(rel.target, rawChildren, subOpts.include, subOpts.select);
-          const map = new Map(hydrated.map((c) => [idStr(c._id), c]));
+          const map = new Map(rawChildren.map((raw, i) => [idStr(raw._id), hydrated[i]]));
           for (const d of normalized) d[field] = d[rel.fk] ? map.get(idStr(d[rel.fk])) || null : null;
         })()
       );
@@ -506,7 +506,7 @@ async function hydrateDocs(modelKey, docs, include, select) {
           if (sort) cursor = cursor.sort(sort);
           const rawChildren = await cursor.toArray();
           const hydrated = await hydrateDocs(rel.target, rawChildren, subOpts.include, subOpts.select);
-          const map = new Map(hydrated.map((c) => [idStr(c._id), c]));
+          const map = new Map(rawChildren.map((raw, i) => [idStr(raw._id), hydrated[i]]));
           for (const d of normalized) {
             let items = (d[rel.localIds] || []).map((id) => map.get(idStr(id))).filter(Boolean);
             if (subOpts.take) items = items.slice(0, subOpts.take);
@@ -530,9 +530,10 @@ async function hydrateDocs(modelKey, docs, include, select) {
           if (sort) cursor = cursor.sort(sort);
           const rawChildren = await cursor.toArray();
           const hydrated = await hydrateDocs(rel.target, rawChildren, subOpts.include, subOpts.select);
+          const childParentIds = rawChildren.map((raw) => (raw[rel.foreignIds] || []).map(idStr));
           for (const d of normalized) {
             const pId = idStr(d._id);
-            let items = hydrated.filter((c) => (c[rel.foreignIds] || []).map(idStr).includes(pId));
+            let items = hydrated.filter((_, i) => childParentIds[i].includes(pId));
             if (subOpts.take) items = items.slice(0, subOpts.take);
             d[field] = items;
           }
@@ -553,14 +554,12 @@ async function hydrateDocs(modelKey, docs, include, select) {
           const sort = toMongoSort(subOpts.orderBy);
           if (sort) cursor = cursor.sort(sort);
           const rawChildren = await cursor.toArray();
-          const needFk = Boolean(subOpts.select && !subOpts.select[rel.foreignKey]);
-          const fkBackup = new Map(rawChildren.map((c) => [idStr(c._id), idStr(c[rel.foreignKey])]));
           const hydrated = await hydrateDocs(rel.target, rawChildren, subOpts.include, subOpts.select);
           const grouped = new Map();
-          for (const child of hydrated) {
-            const pId = needFk ? fkBackup.get(idStr(child._id)) : idStr(child[rel.foreignKey]);
+          for (let i = 0; i < hydrated.length; i += 1) {
+            const pId = idStr(rawChildren[i][rel.foreignKey]);
             if (!grouped.has(pId)) grouped.set(pId, []);
-            grouped.get(pId).push(child);
+            grouped.get(pId).push(hydrated[i]);
           }
           for (const d of normalized) {
             let items = grouped.get(idStr(d._id)) || [];

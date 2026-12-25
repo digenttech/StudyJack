@@ -9,6 +9,8 @@ class Endpoints {
   static const String authForgot = '/auth/forgot-password';
   static const String authReset = '/auth/reset-password';
   static const String authMe = '/auth/me';
+  static const String authProfile = '/auth/profile';
+  static const String authChangePassword = '/auth/change-password';
   static const String lookups = '/lookups';
   static const String dashboard = '/dashboard';
   static const String enquiries = '/enquiries';

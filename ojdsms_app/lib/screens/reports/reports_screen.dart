@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 class ReportsScreen extends StatefulWidget {
@@ -50,46 +51,52 @@ class _ReportsScreenState extends State<ReportsScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Course-Wise Collection Report', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 10),
-                if (_courseWise.isEmpty)
-                  const EmptyState(icon: Icons.bar_chart_outlined, title: 'No course revenue data yet')
-                else
-                  for (final r in _courseWise) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text((r['courseName'] ?? r['name'] ?? 'Course').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('Students: ${r['studentCount'] ?? r['students'] ?? 0}'),
-                      trailing: StatusBadge(label: fmtMoney(r['collected'] ?? r['totalCollected'] ?? r['total'] ?? 0), variant: BadgeVariant.success),
-                    ),
-                    const Divider(height: 1),
-                  ],
-              ],
+          FadeSlideEntrance(
+            index: 0,
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Course-Wise Collection Report', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  if (_courseWise.isEmpty)
+                    const EmptyState(icon: Icons.bar_chart_outlined, title: 'No course revenue data yet')
+                  else
+                    for (final r in _courseWise) ...[
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text((r['courseName'] ?? r['name'] ?? 'Course').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text('Students: ${r['studentCount'] ?? r['students'] ?? 0}'),
+                        trailing: StatusBadge(label: fmtMoney(r['collected'] ?? r['totalCollected'] ?? r['total'] ?? 0), variant: BadgeVariant.success),
+                      ),
+                      const Divider(height: 1),
+                    ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 14),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Month-Wise Collection Report', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 10),
-                if (_monthWise.isEmpty)
-                  const EmptyState(icon: Icons.calendar_month_outlined, title: 'No monthly collection data yet')
-                else
-                  for (final m in _monthWise) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text((m['month'] ?? m['label'] ?? 'Month').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      trailing: StatusBadge(label: fmtMoney(m['collected'] ?? m['total'] ?? m['amount'] ?? 0), variant: BadgeVariant.info),
-                    ),
-                    const Divider(height: 1),
-                  ],
-              ],
+          FadeSlideEntrance(
+            index: 1,
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Month-Wise Collection Report', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  if (_monthWise.isEmpty)
+                    const EmptyState(icon: Icons.calendar_month_outlined, title: 'No monthly collection data yet')
+                  else
+                    for (final m in _monthWise) ...[
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text((m['month'] ?? m['label'] ?? 'Month').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        trailing: StatusBadge(label: fmtMoney(m['collected'] ?? m['total'] ?? m['amount'] ?? 0), variant: BadgeVariant.info),
+                      ),
+                      const Divider(height: 1),
+                    ],
+                ],
+              ),
             ),
           ),
         ],
@@ -97,4 +104,3 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 }
-

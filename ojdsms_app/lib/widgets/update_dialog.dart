@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/update_info.dart';
 import '../services/update_provider.dart';
 import '../theme/app_theme.dart';
+import 'app_animations.dart';
 
 String _formatBytes(int bytes) {
   if (bytes <= 0) return '0 B';
@@ -137,7 +138,7 @@ Future<void> showUpdateDialog(BuildContext context) async {
   if (manifest == null) return;
   updater.markDialogShown();
 
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: context,
     barrierDismissible: !updater.isMandatory,
     builder: (ctx) => Consumer<UpdateProvider>(
@@ -176,9 +177,15 @@ Future<void> handleManualUpdateCheck(BuildContext context) async {
 
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
-    const SnackBar(
-      content: Text('Checking for StudyJack updates...'),
-      duration: Duration(seconds: 2),
+    SnackBar(
+      content: const Text(
+        'Checking for StudyJack updates...',
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+      ),
+      backgroundColor: AppColors.lightSidebarTop,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      duration: const Duration(seconds: 2),
     ),
   );
 
@@ -193,7 +200,7 @@ Future<void> handleManualUpdateCheck(BuildContext context) async {
     return;
   }
 
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(

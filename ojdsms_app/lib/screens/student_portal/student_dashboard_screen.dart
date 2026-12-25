@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 /// Mirrors client/src/pages/StudentDashboardPage.jsx:
@@ -92,19 +93,19 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (widget.activeTab == 'overview') ...[
-            _buildHero(student, courses.length, batches.length, isAllPaid),
+            FadeSlideEntrance(index: 0, child: _buildHero(student, courses.length, batches.length, isAllPaid)),
             const SizedBox(height: 16),
             _buildOverview(feeSummary, attSummary, examSummary, courses, batches, payments, isAllPaid),
           ] else if (widget.activeTab == 'academics')
-            _buildAcademics(batches, courses, catalog)
+            FadeSlideEntrance(index: 0, child: _buildAcademics(batches, courses, catalog))
           else if (widget.activeTab == 'fees')
-            _buildFees(feeSummary, payments, isAllPaid)
+            FadeSlideEntrance(index: 0, child: _buildFees(feeSummary, payments, isAllPaid))
           else if (widget.activeTab == 'attendance')
-            _buildAttendance(attSummary, attEntries)
+            FadeSlideEntrance(index: 0, child: _buildAttendance(attSummary, attEntries))
           else if (widget.activeTab == 'exams')
-            _buildExams(exams)
+            FadeSlideEntrance(index: 0, child: _buildExams(exams))
           else
-            _buildProfile(student),
+            FadeSlideEntrance(index: 0, child: _buildProfile(student)),
         ],
       ),
     );
@@ -200,23 +201,37 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
     final totalActualFee = num.tryParse('${feeSummary['totalActualFee'] ?? 0}') ?? 0;
     return Column(
       children: [
-        GridView.count(
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: MediaQuery.of(context).size.width >= 900 ? 4 : 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.5,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: MediaQuery.of(context).size.width >= 900 ? 4 : 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: 102,
+          ),
           children: [
-            KpiCard(value: fmtMoney(totalActualFee), label: 'Total Course Fee', icon: Icons.receipt_long_outlined, onTap: () => widget.onTabChanged('fees')),
-            KpiCard(
-              value: isAllPaid && totalActualFee == 0 ? 'Paid' : fmtMoney(feeSummary['totalFeePaid']),
-              label: isAllPaid ? 'Fee Status: Paid' : 'Total Fee Paid',
-              icon: Icons.check_circle_outline,
-              onTap: () => widget.onTabChanged('fees'),
+            FadeSlideEntrance(
+              index: 1,
+              child: KpiCard(value: fmtMoney(totalActualFee), label: 'Total Course Fee', icon: Icons.receipt_long_outlined, onTap: () => widget.onTabChanged('fees')),
             ),
-            KpiCard(value: '${attSummary['percentage'] ?? 0}%', label: 'Attendance', icon: Icons.fact_check_outlined, onTap: () => widget.onTabChanged('attendance')),
-            KpiCard(value: '${examSummary['completedCount'] ?? 0} / ${examSummary['totalScheduled'] ?? 0}', label: 'Exams Completed', icon: Icons.workspace_premium_outlined, onTap: () => widget.onTabChanged('exams')),
+            FadeSlideEntrance(
+              index: 2,
+              child: KpiCard(
+                value: isAllPaid && totalActualFee == 0 ? 'Paid' : fmtMoney(feeSummary['totalFeePaid']),
+                label: isAllPaid ? 'Fee Status: Paid' : 'Total Fee Paid',
+                icon: Icons.check_circle_outline,
+                onTap: () => widget.onTabChanged('fees'),
+              ),
+            ),
+            FadeSlideEntrance(
+              index: 3,
+              child: KpiCard(value: '${attSummary['percentage'] ?? 0}%', label: 'Attendance', icon: Icons.fact_check_outlined, onTap: () => widget.onTabChanged('attendance')),
+            ),
+            FadeSlideEntrance(
+              index: 4,
+              child: KpiCard(value: '${examSummary['completedCount'] ?? 0} / ${examSummary['totalScheduled'] ?? 0}', label: 'Exams Completed', icon: Icons.workspace_premium_outlined, onTap: () => widget.onTabChanged('exams')),
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -259,8 +274,16 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('My Batches & Syllabus Progress (${batches.length})', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                  if (batches.isEmpty) const StatusBadge(label: 'Classes Not Started', variant: BadgeVariant.warning),
+                  Expanded(
+                    child: Text(
+                      'My Batches & Syllabus Progress (${batches.length})',
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (batches.isEmpty) ...[
+                    const SizedBox(width: 8),
+                    const StatusBadge(label: 'Classes Not Started', variant: BadgeVariant.warning),
+                  ],
                 ],
               ),
               const SizedBox(height: 10),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 class AdminScreen extends StatefulWidget {
@@ -52,11 +53,13 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       child: Column(
         children: [
           TabBar(
             controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Users (${_users.length})'),
               Tab(text: 'Financial Years (${_years.length})'),
@@ -65,7 +68,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           const SizedBox(height: 12),
           Expanded(
             child: _loading
-                ? const AppLoading()
+                ? const AppLoading(label: 'Loading settings...')
                 : TabBarView(
                     controller: _tabs,
                     children: [
@@ -75,12 +78,15 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                         itemBuilder: (_, i) {
                           final u = _users[i];
                           final active = u['isActive'] != false;
-                          return AppCard(
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text('${u['name'] ?? ''} (${u['loginName'] ?? ''})', style: const TextStyle(fontWeight: FontWeight.w800)),
-                              subtitle: Text('${u['roleType'] ?? ''} · ${u['email'] ?? ''}'),
-                              trailing: StatusBadge(label: active ? 'Active' : 'Disabled', variant: active ? BadgeVariant.success : BadgeVariant.danger),
+                          return FadeSlideEntrance(
+                            index: i,
+                            child: AppCard(
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text('${u['name'] ?? ''} (${u['loginName'] ?? ''})', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                subtitle: Text('${u['roleType'] ?? ''} · ${u['email'] ?? ''}'),
+                                trailing: StatusBadge(label: active ? 'Active' : 'Disabled', variant: active ? BadgeVariant.success : BadgeVariant.danger),
+                              ),
                             ),
                           );
                         },
@@ -90,19 +96,22 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                         separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (_, i) {
                           final y = _years[i];
-                          return AppCard(
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text((y['finYear'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-                              trailing: y['isCurrent'] == true
-                                  ? const StatusBadge(label: 'Current', variant: BadgeVariant.success)
-                                  : OutlinedButton(
-                                      onPressed: () async {
-                                        await ApiClient.instance.patch('${Endpoints.finYears}/${y['_id'] ?? y['id']}/set-current');
-                                        _load();
-                                      },
-                                      child: const Text('Set Current'),
-                                    ),
+                          return FadeSlideEntrance(
+                            index: i,
+                            child: AppCard(
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text((y['finYear'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                                trailing: y['isCurrent'] == true
+                                    ? const StatusBadge(label: 'Current', variant: BadgeVariant.success)
+                                    : OutlinedButton(
+                                        onPressed: () async {
+                                          await ApiClient.instance.patch('${Endpoints.finYears}/${y['_id'] ?? y['id']}/set-current');
+                                          _load();
+                                        },
+                                        child: const Text('Set Current'),
+                                      ),
+                              ),
                             ),
                           );
                         },
@@ -115,4 +124,3 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     );
   }
 }
-

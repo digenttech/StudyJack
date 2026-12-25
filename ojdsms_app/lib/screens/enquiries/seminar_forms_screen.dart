@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 class SeminarFormsScreen extends StatefulWidget {
@@ -27,7 +28,9 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
       final res = await ApiClient.instance.get(Endpoints.seminarForms);
       if (!mounted) return;
       setState(() {
-        _forms = ((res is Map ? res['data'] : res) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _forms = ((res is Map ? res['data'] : res) as List? ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
       });
     } catch (e) {
       if (mounted) showToast(context, e.toString(), isError: true);
@@ -43,65 +46,85 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
     final dateCtrl = TextEditingController(text: (existing?['seminarDate'] ?? '').toString());
     final timeCtrl = TextEditingController(text: (existing?['seminarTime'] ?? '').toString());
     final descCtrl = TextEditingController(text: (existing?['description'] ?? '').toString());
+    bool saving = false;
 
-    await showDialog(
+    await showAppDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? 'Create Seminar Form' : 'Edit Seminar Form'),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title *')),
-                const SizedBox(height: 10),
-                TextField(controller: descCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Description')),
-                const SizedBox(height: 10),
-                TextField(controller: venueCtrl, decoration: const InputDecoration(labelText: 'Venue')),
-                const SizedBox(height: 10),
-                TextField(controller: speakerCtrl, decoration: const InputDecoration(labelText: 'Speaker')),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: TextField(controller: dateCtrl, decoration: const InputDecoration(labelText: 'Date (e.g. 25 Dec)'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: timeCtrl, decoration: const InputDecoration(labelText: 'Time (e.g. 11 AM)'))),
-                  ],
-                ),
-              ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AppFormDialog(
+          title: existing == null ? 'Create Seminar Form' : 'Edit Seminar Form',
+          subtitle: 'Public QR registration form for seminar leads',
+          icon: Icons.qr_code_2_rounded,
+          maxWidth: 460,
+          actions: [
+            OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (titleCtrl.text.trim().isEmpty) {
+                        showToast(context, 'Please enter a form title', isError: true);
+                        return;
+                      }
+                      setLocal(() => saving = true);
+                      final payload = {
+                        'title': titleCtrl.text.trim(),
+                        'description': descCtrl.text.trim(),
+                        'venue': venueCtrl.text.trim(),
+                        'speaker': speakerCtrl.text.trim(),
+                        'seminarDate': dateCtrl.text.trim(),
+                        'seminarTime': timeCtrl.text.trim(),
+                      };
+                      try {
+                        if (existing == null) {
+                          await ApiClient.instance.post(Endpoints.seminarForms, payload);
+                        } else {
+                          await ApiClient.instance.put('${Endpoints.seminarForms}/${existing['_id'] ?? existing['id']}', payload);
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) {
+                          showToast(context, 'Seminar form saved');
+                          _load();
+                        }
+                      } catch (e) {
+                        if (mounted) showToast(context, e.toString(), isError: true);
+                      } finally {
+                        if (ctx.mounted) setLocal(() => saving = false);
+                      }
+                    },
+              child: Text(saving ? 'Saving...' : 'Save'),
             ),
+          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title *')),
+              const SizedBox(height: 12),
+              TextField(
+                controller: descCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true),
+              ),
+              const SizedBox(height: 12),
+              TextField(controller: venueCtrl, decoration: const InputDecoration(labelText: 'Venue')),
+              const SizedBox(height: 12),
+              TextField(controller: speakerCtrl, decoration: const InputDecoration(labelText: 'Speaker')),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(controller: dateCtrl, decoration: const InputDecoration(labelText: 'Date (e.g. 25 Dec)')),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(controller: timeCtrl, decoration: const InputDecoration(labelText: 'Time (e.g. 11 AM)')),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              if (titleCtrl.text.trim().isEmpty) return;
-              final payload = {
-                'title': titleCtrl.text.trim(),
-                'description': descCtrl.text.trim(),
-                'venue': venueCtrl.text.trim(),
-                'speaker': speakerCtrl.text.trim(),
-                'seminarDate': dateCtrl.text.trim(),
-                'seminarTime': timeCtrl.text.trim(),
-              };
-              try {
-                if (existing == null) {
-                  await ApiClient.instance.post(Endpoints.seminarForms, payload);
-                } else {
-                  await ApiClient.instance.put('${Endpoints.seminarForms}/${existing['_id'] ?? existing['id']}', payload);
-                }
-                Navigator.pop(ctx);
-                showToast(context, 'Seminar form saved');
-                _load();
-              } catch (e) {
-                showToast(context, e.toString(), isError: true);
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }
@@ -111,54 +134,54 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
     List<Map<String, dynamic>> rows = [];
     try {
       final res = await ApiClient.instance.get('${Endpoints.seminarForms}/$id/responses');
-      rows = ((res is Map ? res['data'] : res) as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      rows = ((res is Map ? res['data'] : res) as List? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     } catch (e) {
-      showToast(context, e.toString(), isError: true);
+      if (mounted) showToast(context, e.toString(), isError: true);
       return;
     }
     if (!mounted) return;
-    showDialog(
+    showAppDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            Expanded(child: Text('${form['title']} (${rows.length})')),
-            if (rows.any((r) => r['convertedToEnquiry'] != true))
-              ElevatedButton(
-                onPressed: () async {
-                  await ApiClient.instance.post('${Endpoints.seminarForms}/$id/convert-all');
-                  Navigator.pop(ctx);
+      builder: (ctx) => AppFormDialog(
+        title: (form['title'] ?? 'Responses').toString(),
+        subtitle: '${rows.length} submission${rows.length == 1 ? '' : 's'}',
+        icon: Icons.inbox_outlined,
+        maxWidth: 480,
+        actions: [
+          OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          if (rows.any((r) => r['convertedToEnquiry'] != true))
+            ElevatedButton(
+              onPressed: () async {
+                await ApiClient.instance.post('${Endpoints.seminarForms}/$id/convert-all');
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
                   showToast(context, 'All responses converted to enquiries');
                   _load();
-                },
-                child: const Text('Convert All'),
+                }
+              },
+              child: const Text('Convert All'),
+            ),
+        ],
+        child: rows.isEmpty
+            ? const EmptyState(icon: Icons.inbox_outlined, title: 'No submissions yet')
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (int i = 0; i < rows.length; i++) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text((rows[i]['name'] ?? '—').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${rows[i]['phone'] ?? '—'} · ${rows[i]['courseInterest'] ?? '—'} · ${fmtDate(rows[i]['submittedAt'] ?? rows[i]['createdAt'])}'),
+                      trailing: rows[i]['convertedToEnquiry'] == true
+                          ? const StatusBadge(label: 'Converted', variant: BadgeVariant.success)
+                          : const StatusBadge(label: 'New', variant: BadgeVariant.info),
+                    ),
+                    if (i < rows.length - 1) const Divider(height: 1),
+                  ],
+                ],
               ),
-          ],
-        ),
-        content: SizedBox(
-          width: 460,
-          child: rows.isEmpty
-              ? const EmptyState(icon: Icons.inbox_outlined, title: 'No submissions yet')
-              : ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 360),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: rows.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (_, i) {
-                      final r = rows[i];
-                      return ListTile(
-                        title: Text((r['name'] ?? '—').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${r['phone'] ?? '—'} · ${r['courseInterest'] ?? '—'} · ${fmtDate(r['submittedAt'] ?? r['createdAt'])}'),
-                        trailing: r['convertedToEnquiry'] == true
-                            ? const StatusBadge(label: 'Converted', variant: BadgeVariant.success)
-                            : const StatusBadge(label: 'New', variant: BadgeVariant.info),
-                      );
-                    },
-                  ),
-                ),
-        ),
-        actions: [OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
       ),
     );
   }
@@ -166,22 +189,37 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Seminar Forms (${_forms.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              ElevatedButton.icon(onPressed: () => _openEditor(), icon: const Icon(Icons.add, size: 16), label: const Text('New Form')),
+              Expanded(
+                child: Text(
+                  'Seminar Forms (${_forms.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: () => _openEditor(),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('New Form'),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           Expanded(
             child: _loading
-                ? const AppLoading()
+                ? const AppLoading(label: 'Loading seminar forms...')
                 : _forms.isEmpty
-                    ? const EmptyState(icon: Icons.qr_code_2_rounded, title: 'No seminar forms created')
+                    ? const EmptyState(
+                        icon: Icons.qr_code_2_rounded,
+                        title: 'No seminar forms created',
+                        subtitle: 'Create a form to generate a shareable registration link.',
+                      )
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: ListView.separated(
@@ -192,52 +230,67 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
                             final id = f['_id'] ?? f['id'];
                             final slug = (f['slug'] ?? '').toString();
                             final active = f['isActive'] != false;
-                            return AppCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(child: Text((f['title'] ?? '').toString(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
-                                      StatusBadge(label: active ? 'Active' : 'Paused', variant: active ? BadgeVariant.success : BadgeVariant.warning),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text('Slug: /s/$slug · Responses: ${f['responseCount'] ?? f['_count']?['responses'] ?? 0} · ${f['venue'] ?? '—'}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 6,
-                                    children: [
-                                      OutlinedButton.icon(
-                                        icon: const Icon(Icons.copy, size: 14),
-                                        label: const Text('Copy Link'),
-                                        onPressed: () {
-                                          Clipboard.setData(ClipboardData(text: 'https://student-management-system-mern-1.onrender.com/s/$slug'));
-                                          showToast(context, 'Seminar link copied');
-                                        },
-                                      ),
-                                      OutlinedButton(onPressed: () => _viewResponses(f), child: const Text('Responses')),
-                                      OutlinedButton(onPressed: () => _openEditor(f), child: const Text('Edit')),
-                                      OutlinedButton(
-                                        onPressed: () async {
-                                          await ApiClient.instance.patch('${Endpoints.seminarForms}/$id/status', {'isActive': !active});
-                                          _load();
-                                        },
-                                        child: Text(active ? 'Pause' : 'Activate'),
-                                      ),
-                                      OutlinedButton(
-                                        onPressed: () async {
-                                          if (await confirmDialog(context, title: 'Delete Form', message: 'Delete "${f['title']}"?', danger: true)) {
-                                            await ApiClient.instance.delete('${Endpoints.seminarForms}/$id');
+                            return FadeSlideEntrance(
+                              index: i,
+                              child: AppCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            (f['title'] ?? '').toString(),
+                                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        StatusBadge(
+                                          label: active ? 'Active' : 'Paused',
+                                          variant: active ? BadgeVariant.success : BadgeVariant.warning,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      'Slug: /s/$slug · Responses: ${f['responseCount'] ?? f['_count']?['responses'] ?? 0} · ${f['venue'] ?? '—'}',
+                                      style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        OutlinedButton.icon(
+                                          icon: const Icon(Icons.copy_rounded, size: 14),
+                                          label: const Text('Copy Link'),
+                                          onPressed: () {
+                                            Clipboard.setData(ClipboardData(text: 'https://student-management-system-mern-1.onrender.com/s/$slug'));
+                                            showToast(context, 'Seminar link copied');
+                                          },
+                                        ),
+                                        OutlinedButton(onPressed: () => _viewResponses(f), child: const Text('Responses')),
+                                        OutlinedButton(onPressed: () => _openEditor(f), child: const Text('Edit')),
+                                        OutlinedButton(
+                                          onPressed: () async {
+                                            await ApiClient.instance.patch('${Endpoints.seminarForms}/$id/status', {'isActive': !active});
                                             _load();
-                                          }
-                                        },
-                                        child: const Text('Delete'),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                          },
+                                          child: Text(active ? 'Pause' : 'Activate'),
+                                        ),
+                                        OutlinedButton(
+                                          onPressed: () async {
+                                            if (await confirmDialog(context, title: 'Delete Form', message: 'Delete "${f['title']}"?', danger: true)) {
+                                              await ApiClient.instance.delete('${Endpoints.seminarForms}/$id');
+                                              _load();
+                                            }
+                                          },
+                                          child: const Text('Delete'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             );
                           },
@@ -249,4 +302,3 @@ class _SeminarFormsScreenState extends State<SeminarFormsScreen> {
     );
   }
 }
-

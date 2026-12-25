@@ -4,6 +4,7 @@ import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       final res = await ApiClient.instance.get(
         Endpoints.dashboard,
+        query: {'full': '1'},
         cacheTtl: const Duration(seconds: 20),
         forceRefresh: force,
       );
@@ -89,28 +91,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: EdgeInsets.fromLTRB(wide ? 18 : 12, 12, wide ? 18 : 12, 18),
             children: [
               // Compact Deep-Ocean Hero Overview Card
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: wide ? 18 : 14,
-                  vertical: wide ? 14 : 12,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? const [AppColors.darkHeroStart, AppColors.darkHeroMid, AppColors.darkHeroEnd]
-                        : const [AppColors.lightHeroStart, AppColors.lightHeroMid, AppColors.lightHeroEnd],
+              FadeSlideEntrance(
+                index: 0,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: wide ? 18 : 14,
+                    vertical: wide ? 14 : 12,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: (isDark ? Colors.black : AppColors.lightHeroStart).withOpacity(0.18),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isDark
+                          ? const [AppColors.darkHeroStart, AppColors.darkHeroMid, AppColors.darkHeroEnd]
+                          : const [AppColors.lightHeroStart, AppColors.lightHeroMid, AppColors.lightHeroEnd],
                     ),
-                  ],
-                ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (isDark ? Colors.black : AppColors.lightHeroStart).withValues(alpha: 0.2),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -235,6 +239,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
               ),
+              ),
               const SizedBox(height: 12),
 
               // Compact KPI Grid (5-col desktop / 3-col tablet / 2-col mobile)
@@ -245,36 +250,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisCount: kpiCols,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  mainAxisExtent: wide ? 102 : 98,
+                  mainAxisExtent: wide ? 104 : 100,
                 ),
                 children: [
-                  KpiCard(
-                    value: '${_stats['students'] ?? 0}',
-                    label: 'Active Students',
-                    icon: Icons.people_outline_rounded,
-                    onTap: () => widget.onNavigate('students'),
+                  FadeSlideEntrance(
+                    index: 1,
+                    child: KpiCard(
+                      value: '${_stats['students'] ?? 0}',
+                      label: 'Active Students',
+                      icon: Icons.people_outline_rounded,
+                      onTap: () => widget.onNavigate('students'),
+                    ),
                   ),
-                  KpiCard(
-                    value: '${_stats['enquiries'] ?? 0}',
-                    label: 'Open Enquiries',
-                    icon: Icons.person_add_alt_1_outlined,
-                    onTap: () => widget.onNavigate('enquiries'),
+                  FadeSlideEntrance(
+                    index: 2,
+                    child: KpiCard(
+                      value: '${_stats['enquiries'] ?? 0}',
+                      label: 'Open Enquiries',
+                      icon: Icons.person_add_alt_1_outlined,
+                      onTap: () => widget.onNavigate('enquiries'),
+                    ),
                   ),
-                  KpiCard(
-                    value: '${_stats['batches'] ?? 0}',
-                    label: 'Running Batches',
-                    icon: Icons.calendar_today_outlined,
-                    onTap: () => widget.onNavigate('batches'),
+                  FadeSlideEntrance(
+                    index: 3,
+                    child: KpiCard(
+                      value: '${_stats['batches'] ?? 0}',
+                      label: 'Running Batches',
+                      icon: Icons.calendar_today_outlined,
+                      onTap: () => widget.onNavigate('batches'),
+                    ),
                   ),
-                  KpiCard(
-                    value: '${_stats['attendanceMarkedToday'] ?? 0}',
-                    label: 'Attendance Today',
-                    icon: Icons.fact_check_outlined,
+                  FadeSlideEntrance(
+                    index: 4,
+                    child: KpiCard(
+                      value: '${_stats['attendanceMarkedToday'] ?? 0}',
+                      label: 'Attendance Today',
+                      icon: Icons.fact_check_outlined,
+                    ),
                   ),
-                  KpiCard(
-                    value: '${_stats['examsScheduled'] ?? 0}',
-                    label: 'Active Exams',
-                    icon: Icons.workspace_premium_outlined,
+                  FadeSlideEntrance(
+                    index: 5,
+                    child: KpiCard(
+                      value: '${_stats['examsScheduled'] ?? 0}',
+                      label: 'Active Exams',
+                      icon: Icons.workspace_premium_outlined,
+                    ),
                   ),
                 ],
               ),
@@ -285,15 +305,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _RunningBatchesPanel(batches: batches, onViewAll: () => widget.onNavigate('batches'))),
+                    Expanded(
+                      child: FadeSlideEntrance(
+                        index: 6,
+                        child: _RunningBatchesPanel(batches: batches, onViewAll: () => widget.onNavigate('batches')),
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    Expanded(child: _RecentReceiptsPanel(payments: payments, onViewAll: () => widget.onNavigate('fees'))),
+                    Expanded(
+                      child: FadeSlideEntrance(
+                        index: 7,
+                        child: _RecentReceiptsPanel(payments: payments, onViewAll: () => widget.onNavigate('fees')),
+                      ),
+                    ),
                   ],
                 )
               else ...[
-                _RunningBatchesPanel(batches: batches, onViewAll: () => widget.onNavigate('batches')),
+                FadeSlideEntrance(
+                  index: 6,
+                  child: _RunningBatchesPanel(batches: batches, onViewAll: () => widget.onNavigate('batches')),
+                ),
                 const SizedBox(height: 12),
-                _RecentReceiptsPanel(payments: payments, onViewAll: () => widget.onNavigate('fees')),
+                FadeSlideEntrance(
+                  index: 7,
+                  child: _RecentReceiptsPanel(payments: payments, onViewAll: () => widget.onNavigate('fees')),
+                ),
               ],
             ],
           );
@@ -318,15 +354,16 @@ class _HeroActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AnimatedPressable(
       borderRadius: BorderRadius.circular(999),
+      pressedScale: 0.95,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: filled ? const Color(0xFFF8FAFC) : Colors.white.withOpacity(0.14),
+          color: filled ? const Color(0xFFF8FAFC) : Colors.white.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: filled ? Colors.transparent : Colors.white.withOpacity(0.28)),
+          border: Border.all(color: filled ? Colors.transparent : Colors.white.withValues(alpha: 0.28)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -382,7 +419,13 @@ class _HeroMetric extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),

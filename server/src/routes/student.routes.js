@@ -309,9 +309,18 @@ studentRouter.patch('/:id/photo', asyncHandler(async (req, res) => {
 studentRouter.patch('/:id/drop', asyncHandler(async (req, res) => {
   const student = await prisma.student.findUnique({ where: { id: req.params.id } });
   if (!student) return res.status(404).json({ message: 'Student not found' });
+  const VALID = ['Running', 'Completed', 'Transfered', 'Dropped'];
+  let nextStatus = VALID.includes(req.body?.status) ? req.body.status : null;
+  let nextDropped;
+  if (nextStatus) {
+    nextDropped = nextStatus === 'Dropped';
+  } else {
+    nextDropped = typeof req.body.isDropped === 'boolean' ? req.body.isDropped : !student.isDropped;
+    nextStatus = nextDropped ? 'Dropped' : 'Running';
+  }
   const updated = await prisma.student.update({
     where: { id: student.id },
-    data: { isDropped: typeof req.body.isDropped === 'boolean' ? req.body.isDropped : !student.isDropped },
+    data: { isDropped: nextDropped, studentStatus: nextStatus },
   });
   await provisionStudentAccount(updated);
   invalidateCache('students', 'dashboard');

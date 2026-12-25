@@ -30,6 +30,37 @@ const bustCourseCaches = () => {
 
 export const courseRouter = express.Router();
 
+// Restrict Faculty (teachers) to managing only their own assigned courses (no create/delete course)
+courseRouter.use(asyncHandler(async (req, res, next) => {
+  if (req.user?.roleType !== 'Faculty' || req.method === 'GET') return next();
+  const path = req.path || '/';
+  // Allow media uploads for course materials/thumbnails
+  if (req.method === 'POST' && (path === '/upload-thumbnail' || path === '/upload-material')) {
+    return next();
+  }
+  // Teachers cannot create or delete courses directly
+  if (req.method === 'DELETE' || (req.method === 'POST' && (path === '/' || path === ''))) {
+    return res.status(403).json({ message: 'Teachers cannot create or delete courses.' });
+  }
+  const match = path.match(/^\/([^/]+)/);
+  const courseId = match?.[1];
+  if (courseId) {
+    const course = await prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, leadFacultyId: true, modules: { select: { facultyId: true } } },
+    });
+    if (course) {
+      const uid = String(req.user.id);
+      const isLead = String(course.leadFacultyId || '') === uid;
+      const teachesModule = (course.modules || []).some((m) => String(m.facultyId || '') === uid);
+      if (!isLead && !teachesModule) {
+        return res.status(403).json({ message: 'You can only manage your own assigned courses.' });
+      }
+    }
+  }
+  return next();
+}));
+
 courseRouter.get('/meta', asyncHandler(async (_req, res) => {
   const [rows, teachers] = await Promise.all([
     prisma.course.findMany({ select: { category: true }, distinct: ['category'] }),
@@ -72,6 +103,9 @@ courseRouter.post('/upload-material', asyncHandler(async (req, res) => {
 
 // Structured GET list enriching every course with ordered modules, topics count & lead faculty
 courseRouter.get('/', asyncHandler(async (req, res) => {
+  const isFaculty = req.user?.roleType === 'Faculty';
+  const uid = String(req.user?.id || '');
+
   const fetchList = async () => {
     const where = {};
     if (req.query.category) where.category = String(req.query.category);
@@ -86,12 +120,19 @@ courseRouter.get('/', asyncHandler(async (req, res) => {
       include: DEEP_COURSE_INCLUDE,
       orderBy: { name: 'asc' },
     });
-    return Promise.all(items.map((item) => formatCourseStructure(item)));
+    const scoped = isFaculty
+      ? items.filter((item) =>
+          String(item.leadFacultyId || '') === uid ||
+          (item.modules || []).some((m) => String(m.facultyId || '') === uid)
+        )
+      : items;
+    return Promise.all(scoped.map((item) => formatCourseStructure(item)));
   };
 
   const search = (req.query.search || '').trim();
   if (!search) {
-    const payload = await getOrSetCache(`courses:list:${req.originalUrl}`, 60_000, fetchList);
+    const scopeKey = isFaculty ? `faculty:${uid}` : 'all';
+    const payload = await getOrSetCache(`courses:list:${scopeKey}:${req.originalUrl}`, 60_000, fetchList);
     return res.json(payload);
   }
   res.json(await fetchList());
@@ -101,6 +142,17 @@ courseRouter.get('/', asyncHandler(async (req, res) => {
 courseRouter.get('/:id/structure', asyncHandler(async (req, res) => {
   const structure = await loadCourseStructure(req.params.id);
   if (!structure) return res.status(404).json({ message: 'Course not found' });
+
+  if (req.user?.roleType === 'Faculty') {
+    const uid = String(req.user.id || '');
+    const isLead = String(structure.leadFacultyId || '') === uid;
+    const teachesModule = (structure.modules || []).some(
+      (m) => String(m.facultyId || m.faculty?.id || '') === uid
+    );
+    if (!isLead && !teachesModule) {
+      return res.status(403).json({ message: 'You can only view and edit your own assigned courses.' });
+    }
+  }
 
   const linkedIds = new Set((structure.modules || []).map((m) => m.id));
   const [teachers, allActiveModules] = await Promise.all([

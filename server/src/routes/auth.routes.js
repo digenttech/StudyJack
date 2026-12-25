@@ -397,6 +397,44 @@ router.post('/change-password', protect, asyncHandler(async (req, res) => {
   res.json({ message: 'Password updated successfully' });
 }));
 
+router.put('/profile', protect, asyncHandler(async (req, res) => {
+  if (req.user.isCandidate) {
+    return res.status(403).json({ message: 'Candidate accounts cannot edit profile here' });
+  }
+  const cleanName = String(req.body.name || '').trim();
+  if (!cleanName) {
+    return res.status(400).json({ message: 'Full name is required' });
+  }
+  const updated = await prisma.user.update({
+    where: { id: req.user.id },
+    data: {
+      name: cleanName,
+      email: String(req.body.email || '').trim().toLowerCase(),
+      mobile: String(req.body.mobile || '').trim(),
+      otherContact: String(req.body.otherContact || '').trim(),
+      modifiedById: req.user.id,
+    },
+    relationLoadStrategy: 'join',
+    include: { centre: { select: { id: true, name: true, branchCode: true } } },
+  });
+  invalidateCache('users');
+  let studentRecord = null;
+  let enquiryRecord = null;
+  if (updated.roleType === 'Student') {
+    studentRecord = await findStudentForUser(updated);
+    if (!studentRecord) enquiryRecord = await findEnquiryForUser(updated);
+  }
+  const allowedKeys = await getAllowedKeys(updated.roleType);
+  const { user: sessionUser } = buildUserSessionResponse({
+    user: updated,
+    studentRecord,
+    enquiryRecord,
+    session: null,
+    allowedKeys,
+  });
+  res.json({ message: 'Profile updated successfully', user: sessionUser });
+}));
+
 router.get('/me', protect, asyncHandler(async (req, res) => {
   if (req.user.isCandidate) {
     const schedule = await prisma.examSchedule.findUnique({
@@ -455,6 +493,3 @@ router.get('/me', protect, asyncHandler(async (req, res) => {
 }));
 
 export default router;
-
-
-

@@ -272,6 +272,8 @@ const enquirySchema = makeSchema(
   },
   { collection: 'enquiries' }
 );
+enquirySchema.index({ isActive: 1, convertedToStudent: 1, isDead: 1, enquiryDate: -1 });
+enquirySchema.index({ isActive: 1, convertedToStudent: 1, createdAt: -1 });
 
 /* ---------------- 15. EnquiryFollowUp ---------------- */
 const enquiryFollowUpSchema = makeSchema(
@@ -285,6 +287,7 @@ const enquiryFollowUpSchema = makeSchema(
   },
   { collection: 'enquiry_follow_ups', timestamps: false }
 );
+enquiryFollowUpSchema.index({ enquiryId: 1, createdAt: -1 });
 
 /* ---------------- 16. OnlineEnquiry ---------------- */
 const onlineEnquirySchema = makeSchema(
@@ -385,12 +388,20 @@ const studentSchema = makeSchema(
     centreId: { type: String, default: null, index: true },
     batchMode: { type: String, enum: ['Online', 'Offline'], default: 'Offline', index: true },
     isDropped: { type: Boolean, default: false, index: true },
+    studentStatus: {
+      type: String,
+      enum: ['Running', 'Completed', 'Transfered', 'Dropped'],
+      default: 'Running',
+      index: true,
+    },
     isActive: { type: Boolean, default: true, index: true },
     createdById: { type: String, default: null },
     modifiedById: { type: String, default: null },
   },
   { collection: 'students' }
 );
+studentSchema.index({ isActive: 1, isDropped: 1, admissionDate: -1, createdAt: -1 });
+studentSchema.index({ isActive: 1, isDropped: 1, batchMode: 1 });
 
 /* ---------------- 20. StudentCourseFee ---------------- */
 const studentCourseFeeSchema = makeSchema(
@@ -417,6 +428,8 @@ const studentCourseFeeSchema = makeSchema(
   },
   { collection: 'student_course_fees', timestamps: false }
 );
+studentCourseFeeSchema.index({ studentId: 1, courseId: 1 });
+studentCourseFeeSchema.index({ courseId: 1, outstandingAmt: 1 });
 
 /* ---------------- 21. FormAllocation ---------------- */
 const formAllocationSchema = makeSchema(
@@ -498,6 +511,7 @@ const batchSchema = makeSchema(
   },
   { collection: 'batches' }
 );
+batchSchema.index({ isActive: 1, status: 1, createdAt: -1 });
 
 /* ---------------- 26. BatchStudent ---------------- */
 const batchStudentSchema = makeSchema(
@@ -516,6 +530,8 @@ const batchStudentSchema = makeSchema(
   },
   { collection: 'batch_students', timestamps: false }
 );
+batchStudentSchema.index({ batchId: 1, isActive: 1 });
+batchStudentSchema.index({ studentId: 1, isActive: 1 });
 
 /* ---------------- 27. BatchSyllabusProgress ---------------- */
 const batchSyllabusProgressSchema = makeSchema(
@@ -558,6 +574,7 @@ const attendanceEntrySchema = makeSchema(
   },
   { collection: 'attendance_entries', timestamps: false }
 );
+attendanceEntrySchema.index({ attendanceId: 1, studentId: 1 });
 
 /* ---------------- 30. FeePayment ---------------- */
 const feePaymentSchema = makeSchema(
@@ -614,6 +631,8 @@ const feePaymentSchema = makeSchema(
   },
   { collection: 'fee_payments' }
 );
+feePaymentSchema.index({ studentId: 1, receivedDate: -1 });
+feePaymentSchema.index({ session: 1, receivedDate: -1 });
 
 /* ---------------- 31. PaymentTransaction ---------------- */
 const paymentTransactionSchema = makeSchema(

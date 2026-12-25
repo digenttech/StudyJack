@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'config/section_hold.dart';
 import 'screens/admin/admin_screen.dart';
 import 'screens/attendance/attendance_screen.dart';
 import 'screens/auth/login_screen.dart';
@@ -12,6 +13,7 @@ import 'screens/enquiries/enquiries_screen.dart';
 import 'screens/enquiries/seminar_forms_screen.dart';
 import 'screens/exams/exams_screen.dart';
 import 'screens/fees/fees_screen.dart';
+import 'screens/held/held_section_screen.dart';
 import 'screens/reports/reports_screen.dart';
 import 'screens/student_portal/candidate_exam_screen.dart';
 import 'screens/student_portal/student_dashboard_screen.dart';
@@ -159,15 +161,15 @@ class _StaffWorkspaceState extends State<_StaffWorkspace> {
     NavItem(id: 'dashboard', label: 'Dashboard', icon: Icons.dashboard_outlined, permKey: 'dashboard'),
     NavItem(id: 'enquiries', label: 'Enquiry', icon: Icons.person_search_outlined, permKey: 'enquiries'),
     NavItem(id: 'seminars', label: 'Seminar Forms', icon: Icons.qr_code_2_rounded, permKey: 'seminar-forms'),
-    NavItem(id: 'students', label: 'Student Admission', icon: Icons.school_outlined, permKey: 'students'),
+    NavItem(id: 'students', label: 'Students', icon: Icons.school_outlined, permKey: 'students'),
     NavItem(id: 'batches', label: 'Batches', icon: Icons.calendar_today_outlined, permKey: 'batches'),
-    NavItem(id: 'attendance', label: 'Attendance', icon: Icons.fact_check_outlined, permKey: 'attendance'),
     NavItem(id: 'fees', label: 'Fees & Coupons', icon: Icons.receipt_long_outlined, permKey: 'pay-fee'),
     NavItem(id: 'courses', label: 'Courses', icon: Icons.menu_book_outlined, permKey: 'courses'),
-    NavItem(id: 'centres', label: 'Centres & Placements', icon: Icons.business_outlined, permKey: 'centres'),
-    NavItem(id: 'exams', label: 'Exams & Questions', icon: Icons.workspace_premium_outlined, permKey: 'exams'),
-    NavItem(id: 'admin', label: 'Users & Control', icon: Icons.admin_panel_settings_outlined, permKey: 'users'),
-    NavItem(id: 'reports', label: 'Reports', icon: Icons.bar_chart_outlined, permKey: 'reports'),
+    NavItem(id: 'attendance', label: 'Attendance', icon: Icons.fact_check_outlined, permKey: 'attendance', isHeld: true),
+    NavItem(id: 'centres', label: 'Centres & Placements', icon: Icons.business_outlined, permKey: 'centres', isHeld: true),
+    NavItem(id: 'exams', label: 'Exams & Questions', icon: Icons.workspace_premium_outlined, permKey: 'exams', isHeld: true),
+    NavItem(id: 'admin', label: 'Users & Control', icon: Icons.admin_panel_settings_outlined, permKey: 'users', isHeld: true),
+    NavItem(id: 'reports', label: 'Reports', icon: Icons.bar_chart_outlined, permKey: 'reports', isHeld: true),
   ];
 
   @override
@@ -192,7 +194,14 @@ class _StaffWorkspaceState extends State<_StaffWorkspace> {
     final activeItem = visibleItems.firstWhere((e) => e.id == _activeId, orElse: () => visibleItems.first);
 
     Widget body;
-    switch (activeItem.id) {
+    if (activeItem.isHeld || SectionHold.isHeldTitle(activeItem.label)) {
+      body = HeldSectionScreen(
+        title: activeItem.label,
+        onGoDashboard: () => setState(() => _activeId = 'dashboard'),
+        onGoLeads: () => setState(() => _activeId = 'enquiries'),
+      );
+    } else {
+      switch (activeItem.id) {
       case 'dashboard':
         body = DashboardScreen(onNavigate: (id) => setState(() => _activeId = id));
         break;
@@ -240,6 +249,7 @@ class _StaffWorkspaceState extends State<_StaffWorkspace> {
       default:
         body = DashboardScreen(onNavigate: (id) => setState(() => _activeId = id));
         break;
+      }
     }
 
     return AppShell(
@@ -271,17 +281,24 @@ class _StudentWorkspaceState extends State<_StudentWorkspace> {
     NavItem(id: 'profile', label: 'My Profile', icon: Icons.person_outline_rounded),
   ];
 
+  static const _leadNav = [
+    NavItem(id: 'profile', label: 'My Profile', icon: Icons.person_outline_rounded),
+    NavItem(id: 'academics', label: 'Courses', icon: Icons.menu_book_outlined),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final active = _studentNav.firstWhere((e) => e.id == _tab, orElse: () => _studentNav.first);
+    final user = context.watch<AuthProvider>().user;
+    final items = (user?.isLeadAccount ?? false) ? _leadNav : _studentNav;
+    final active = items.firstWhere((e) => e.id == _tab, orElse: () => items.first);
     return AppShell(
       title: active.label,
-      activeId: _tab,
-      items: _studentNav,
+      activeId: active.id,
+      items: items,
       isStudentPortal: true,
       onSelect: (id) => setState(() => _tab = id),
       child: StudentDashboardScreen(
-        activeTab: _tab,
+        activeTab: active.id,
         onTabChanged: (t) => setState(() => _tab = t),
       ),
     );

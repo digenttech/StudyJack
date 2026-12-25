@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/endpoints.dart';
 import '../../services/api_client.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/date_input_field.dart';
 
@@ -79,9 +80,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         'date': _date,
         'entries': _entries.map((e) => {'student': e['studentId'], 'status': e['status']}).toList(),
       });
-      showToast(context, 'Attendance saved for ${fmtDate(_date)}');
+      if (mounted) showToast(context, 'Attendance saved for ${fmtDate(_date)}');
     } catch (e) {
-      showToast(context, e.toString(), isError: true);
+      if (mounted) showToast(context, e.toString(), isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -90,77 +91,107 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         children: [
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              SizedBox(
-                width: 240,
-                child: DropdownButtonFormField<String>(
-                  value: _selectedBatch != null ? (_selectedBatch!['_id'] ?? _selectedBatch!['id']).toString() : null,
-                  decoration: const InputDecoration(labelText: 'Select Batch'),
-                  items: _batches
-                      .map((b) => DropdownMenuItem(value: (b['_id'] ?? b['id']).toString(), child: Text((b['name'] ?? '').toString())))
-                      .toList(),
-                  onChanged: (id) {
-                    final b = _batches.firstWhere((x) => (x['_id'] ?? x['id']).toString() == id);
-                    _selectBatch(b);
-                  },
-                ),
-              ),
-              SizedBox(
-                width: 170,
-                child: DateInputField(
-                  label: 'Date',
-                  value: _date,
-                  onChanged: (v) {
-                    setState(() => _date = v);
-                    if (_selectedBatch != null) _selectBatch(_selectedBatch!);
-                  },
-                ),
-              ),
-              ElevatedButton.icon(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 640;
+              final batchField = DropdownButtonFormField<String>(
+                initialValue: _selectedBatch != null ? (_selectedBatch!['_id'] ?? _selectedBatch!['id']).toString() : null,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Select Batch'),
+                items: _batches
+                    .map((b) => DropdownMenuItem(value: (b['_id'] ?? b['id']).toString(), child: Text((b['name'] ?? '').toString(), overflow: TextOverflow.ellipsis)))
+                    .toList(),
+                onChanged: (id) {
+                  if (id == null) return;
+                  final b = _batches.firstWhere((x) => (x['_id'] ?? x['id']).toString() == id);
+                  _selectBatch(b);
+                },
+              );
+              final dateField = DateInputField(
+                label: 'Date',
+                value: _date,
+                onChanged: (v) {
+                  setState(() => _date = v);
+                  if (_selectedBatch != null) _selectBatch(_selectedBatch!);
+                },
+              );
+              final saveBtn = ElevatedButton.icon(
                 onPressed: _saving || _entries.isEmpty ? null : _save,
-                icon: const Icon(Icons.check, size: 16),
+                icon: const Icon(Icons.check_rounded, size: 17),
                 label: Text(_saving ? 'Saving...' : 'Save Attendance'),
-              ),
-            ],
+              );
+
+              if (isNarrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    batchField,
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(child: dateField),
+                        const SizedBox(width: 8),
+                        SizedBox(height: 44, child: saveBtn),
+                      ],
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  SizedBox(width: 260, child: batchField),
+                  const SizedBox(width: 10),
+                  SizedBox(width: 180, child: dateField),
+                  const Spacer(),
+                  SizedBox(height: 44, child: saveBtn),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Expanded(
             child: _loading
-                ? const AppLoading()
+                ? const AppLoading(label: 'Loading attendance...')
                 : _entries.isEmpty
-                    ? const EmptyState(icon: Icons.fact_check_outlined, title: 'No students in selected batch')
+                    ? const EmptyState(
+                        icon: Icons.fact_check_outlined,
+                        title: 'No students in selected batch',
+                        subtitle: 'Assign students to a batch to mark daily attendance.',
+                      )
                     : ListView.separated(
                         itemCount: _entries.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (_, i) {
                           final e = _entries[i];
-                          return AppCard(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(e['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-                                      Text(e['code'].toString(), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-                                    ],
+                          return FadeSlideEntrance(
+                            index: i,
+                            child: AppCard(
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(e['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                                        Text(e['code'].toString(), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                DropdownButton<String>(
-                                  value: e['status'].toString(),
-                                  items: const ['Present', 'Absent', 'Lab', 'Leave', 'Holiday', 'NotClass']
-                                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                                      .toList(),
-                                  onChanged: (v) => setState(() => e['status'] = v ?? 'Present'),
-                                ),
-                              ],
+                                  DropdownButton<String>(
+                                    value: e['status'].toString(),
+                                    underline: const SizedBox.shrink(),
+                                    items: const ['Present', 'Absent', 'Lab', 'Leave', 'Holiday', 'NotClass']
+                                        .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))))
+                                        .toList(),
+                                    onChanged: (v) => setState(() => e['status'] = v ?? 'Present'),
+                                  ),
+                                ],
+                              ),
                             ),
                           );
                         },
@@ -171,4 +202,3 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 }
-

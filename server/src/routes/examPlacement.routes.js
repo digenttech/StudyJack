@@ -5,6 +5,21 @@ import { assignFk, formatApi, mapCourseCategoryToDb, pickFields, toDate, toNum }
 import { invalidateCache } from '../utils/cache.js';
 import { getSessionContext, sessionDateFilter } from '../utils/sessionFilter.js';
 
+const getFacultyCourseIds = async (userId) => {
+  const uid = String(userId || '');
+  if (!uid) return [];
+  const courses = await prisma.course.findMany({
+    select: { id: true, leadFacultyId: true, modules: { select: { facultyId: true } } },
+  });
+  return courses
+    .filter(
+      (c) =>
+        String(c.leadFacultyId || '') === uid ||
+        (c.modules || []).some((m) => String(m.facultyId || '') === uid)
+    )
+    .map((c) => c.id);
+};
+
 export const centreRouter = createCrudRouter(prisma.centre, {
   searchFields: ['name', 'branchCode', 'ownerName', 'contact'],
   orderBy: { name: 'asc' },
@@ -19,12 +34,33 @@ export const questionRouter = createCrudRouter(prisma.question, {
     application: { select: { id: true, name: true } },
     course: { select: { id: true, name: true } },
   },
-  buildFilter: (req) => {
+  buildFilter: async (req) => {
     const f = {};
-    if (req.query.course) f.courseId = String(req.query.course);
+    if (req.user?.roleType === 'Faculty') {
+      const allowed = await getFacultyCourseIds(req.user.id);
+      if (req.query.course) {
+        f.courseId = allowed.includes(String(req.query.course)) ? String(req.query.course) : '__none__';
+      } else {
+        f.courseId = { in: allowed.length ? allowed : ['__none__'] };
+      }
+    } else if (req.query.course) {
+      f.courseId = String(req.query.course);
+    }
     if (req.query.application) f.applicationId = String(req.query.application);
     if (req.query.semester) f.semester = Number(req.query.semester);
     return f;
+  },
+  beforeSave: async (data, req, _isNew, existing) => {
+    if (req.user?.roleType === 'Faculty') {
+      const allowed = await getFacultyCourseIds(req.user.id);
+      const targetCourseId = data.courseId ?? existing?.courseId;
+      if (!targetCourseId || !allowed.includes(String(targetCourseId))) {
+        const err = new Error('You can only create or edit questions for your allotted courses.');
+        err.statusCode = 403;
+        throw err;
+      }
+    }
+    return data;
   },
   mapInput: (body) => {
     const data = pickFields(body, ['text', 'option1', 'option2', 'option3', 'option4', 'isActive']);
@@ -50,9 +86,18 @@ export const examScheduleRouter = express.Router();
 
 examScheduleRouter.get('/eligible', asyncHandler(async (req, res) => {
   const ctx = getSessionContext(req);
+  let courseFilter = req.query.course ? { courseId: String(req.query.course) } : {};
+  if (req.user?.roleType === 'Faculty') {
+    const allowed = await getFacultyCourseIds(req.user.id);
+    if (req.query.course) {
+      courseFilter = { courseId: allowed.includes(String(req.query.course)) ? String(req.query.course) : '__none__' };
+    } else {
+      courseFilter = { courseId: { in: allowed.length ? allowed : ['__none__'] } };
+    }
+  }
   const courseFees = await prisma.studentCourseFee.findMany({
     where: {
-      ...(req.query.course ? { courseId: String(req.query.course) } : {}),
+      ...courseFilter,
       ...(req.query.category ? { course: { category: String(req.query.category) } } : {}),
       student: { isActive: true, isDropped: false, ...sessionDateFilter(ctx, 'admissionDate') },
     },
@@ -109,10 +154,24 @@ examScheduleRouter.post('/bulk-schedule', asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Please enter a shared Exam PIN' });
   }
 
-  const courseWhere =
+  let courseWhere =
     filterMode === 'course'
       ? { courseId: String(courseId) }
       : { course: { category: String(category), isActive: true } };
+
+  if (req.user?.roleType === 'Faculty') {
+    const allowed = await getFacultyCourseIds(req.user.id);
+    if (filterMode === 'course') {
+      if (!allowed.includes(String(courseId))) {
+        return res.status(403).json({ message: 'You can only schedule exams for your allotted courses.' });
+      }
+    } else {
+      courseWhere = {
+        ...courseWhere,
+        courseId: { in: allowed.length ? allowed : ['__none__'] },
+      };
+    }
+  }
 
   const ctx = getSessionContext(req);
   const enrolled = await prisma.studentCourseFee.findMany({
@@ -231,7 +290,26 @@ examScheduleRouter.use('/', createCrudRouter(prisma.examSchedule, {
   orderBy: [{ examDate: 'desc' }, { createdAt: 'desc' }],
   trackAudit: 'create',
   invalidateKeys: ['candidate-portal', 'student-portal'],
-  buildFilter: (req) => sessionDateFilter(getSessionContext(req), 'examDate'),
+  buildFilter: async (req) => {
+    const f = { ...sessionDateFilter(getSessionContext(req), 'examDate') };
+    if (req.user?.roleType === 'Faculty') {
+      const allowed = await getFacultyCourseIds(req.user.id);
+      f.courseId = { in: allowed.length ? allowed : ['__none__'] };
+    }
+    return f;
+  },
+  beforeSave: async (data, req, _isNew, existing) => {
+    if (req.user?.roleType === 'Faculty') {
+      const allowed = await getFacultyCourseIds(req.user.id);
+      const targetCourseId = data.courseId ?? existing?.courseId;
+      if (!targetCourseId || !allowed.includes(String(targetCourseId))) {
+        const err = new Error('You can only create or edit exams for your allotted courses.');
+        err.statusCode = 403;
+        throw err;
+      }
+    }
+    return data;
+  },
   mapInput: (body, _req, isNew) => {
     const data = pickFields(body, [
       'studentCode',

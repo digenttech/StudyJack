@@ -132,6 +132,36 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<String> updateProfile({
+    required String name,
+    String email = '',
+    String mobile = '',
+    String otherContact = '',
+  }) async {
+    final res = await _api.put(Endpoints.authProfile, {
+      'name': name.trim(),
+      'email': email.trim(),
+      'mobile': mobile.trim(),
+      'otherContact': otherContact.trim(),
+    });
+    if (res is Map && res['user'] is Map) {
+      _user = UserModel.fromJson(Map<String, dynamic>.from(res['user'] as Map));
+      notifyListeners();
+    }
+    return (res is Map ? res['message'] : null)?.toString() ?? 'Profile updated successfully.';
+  }
+
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final res = await _api.post(Endpoints.authChangePassword, {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+    return (res is Map ? res['message'] : null)?.toString() ?? 'Password changed successfully.';
+  }
+
   Future<void> logout() async {
     await _api.setToken(null);
     _user = null;

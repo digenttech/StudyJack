@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/auth_provider.dart';
 import '../../services/theme_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_animations.dart';
 import '../../widgets/common_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -87,18 +88,29 @@ class _LoginScreenState extends State<LoginScreen> {
           _error = null;
           _info = null;
         }),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 9.5),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: primary.withValues(alpha: 0.25),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
               color: active
                   ? (isDark ? const Color(0xFF061826) : Colors.white)
                   : (isDark ? AppColors.darkMuted : AppColors.lightMuted),
@@ -180,14 +192,21 @@ class _LoginScreenState extends State<LoginScreen> {
 
           final formPanel = Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
-                child: AppCard(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                child: FadeSlideEntrance(
+                  index: 1,
+                  offsetY: 18,
+                  child: AppCard(
+                    padding: const EdgeInsets.all(24),
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                       Row(
                         children: [
                           Expanded(
@@ -268,7 +287,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextField(controller: _addrCtrl, decoration: const InputDecoration(labelText: 'Address')),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          value: _batchMode,
+                          initialValue: _batchMode,
+                          isExpanded: true,
                           decoration: const InputDecoration(labelText: 'Preferred Mode'),
                           items: const [
                             DropdownMenuItem(value: 'Offline', child: Text('Offline Batch')),
@@ -323,8 +343,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
                           if (_mode == 'student')
                             TextButton(
@@ -348,6 +371,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
+              ),
+            ),
             ),
           );
 
