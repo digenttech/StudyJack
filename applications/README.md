@@ -9,25 +9,17 @@ Yeh folder **Android** aur **Windows** builds ke liye hai. Dono apps **same Flut
 - **Windows Installer (PC):**
   `https://github.com/digenttech/StudyJack/releases/latest/download/StudyJack_Setup_1.0.4.exe`
 
-## Live `.env`-Connected Auto-Update (Render)
+## Code-Driven Auto-Update (No `.env` Needed)
 
-Render → Environment Variables me ye values update karein whenever a new version is released:
+App updates ab **`.env` se nahi**, seedha **code** se control hote hain:
 
-```env
-APP_NAME=StudyJack
-APP_LATEST_VERSION=1.0.4
-APP_LATEST_BUILD=5
-APP_MIN_SUPPORTED_VERSION=1.0.2
-APP_UPDATE_MANDATORY=false
-APP_UPDATE_CHECK_INTERVAL_SECONDS=300
-APP_UPDATE_TITLE=StudyJack v1.0.4
-APP_UPDATE_NOTES=New purple StudyJack logo & branded loader|My Time Table, Days/Rooms/Slots & Coupon Codes|All sections active + dark-mode & mobile fixes
-APP_ANDROID_APK_URL=https://github.com/digenttech/StudyJack/releases/download/v1.0.4/StudyJack_Android_1.0.4.apk
-APP_WINDOWS_EXE_URL=https://github.com/digenttech/StudyJack/releases/download/v1.0.4/StudyJack_Setup_1.0.4.exe
-APP_UPDATE_MANIFEST_URL=https://github.com/digenttech/StudyJack/releases/latest/download/latest.json
-```
+1. **Backend version & download URLs:** [`server/src/config/appUpdate.js`](../server/src/config/appUpdate.js)
+   - `latestVersion`, `latestBuild`, `minSupportedVersion`, `mandatory`, `releaseNotes`, `androidApkUrl`, `windowsExeUrl`, `manifestUrl`
+2. **App version & fallback manifest URL:** [`ojdsms_app/pubspec.yaml`](../ojdsms_app/pubspec.yaml) aur [`ojdsms_app/lib/config/env.dart`](../ojdsms_app/lib/config/env.dart)
 
-App launch, resume, aur har `APP_UPDATE_CHECK_INTERVAL_SECONDS` par automatically `https://studyjack.onrender.com/api/v1/public/app-update?platform=android|windows` check karta hai.
+App launch, resume, aur har `checkIntervalSeconds` par automatically `https://studyjack.onrender.com/api/v1/public/app-update?platform=android|windows` check karta hai (aur fallback ke roop me GitHub Releases ka `latest.json`).
+
+**Render `.env` me koi bhi `APP_*` update variable rakhne ki zaroorat nahi hai.**
 
 ## Cloud Build (GitHub Actions)
 

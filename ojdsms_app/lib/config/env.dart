@@ -21,9 +21,15 @@ class AppEnv {
 
   static const String _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// Optional hosted `latest.json` manifest URL (fallback if server `.env` URL is empty).
-  static const String updateManifestUrl =
+  static const String defaultUpdateManifestUrl =
+      'https://github.com/digenttech/StudyJack/releases/latest/download/latest.json';
+
+  static const String _definedManifestUrl =
       String.fromEnvironment('UPDATE_MANIFEST_URL');
+
+  /// Hosted `latest.json` manifest URL (fallback if server update URL is unavailable).
+  static String get updateManifestUrl =>
+      _definedManifestUrl.isNotEmpty ? _definedManifestUrl : defaultUpdateManifestUrl;
 
   static const String _definedAllowedHosts =
       String.fromEnvironment('UPDATE_ALLOWED_HOSTS');
