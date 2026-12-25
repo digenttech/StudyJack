@@ -1,6 +1,9 @@
 name: Build & Release StudyJack (Android & Windows)
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       mandatory:

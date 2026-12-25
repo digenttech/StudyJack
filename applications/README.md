@@ -7,7 +7,7 @@ Yeh folder **Android** aur **Windows** builds ke liye hai. Dono apps **same Flut
 - **Android APK (Phone):**
   `https://github.com/digenttech/StudyJack/releases/latest/download/StudyJack_Android.apk`
 - **Windows Installer (PC):**
-  `https://github.com/digenttech/StudyJack/releases/latest/download/StudyJack_Setup_1.0.3.exe`
+  `https://github.com/digenttech/StudyJack/releases/latest/download/StudyJack_Setup_1.0.4.exe`
 
 ## Live `.env`-Connected Auto-Update (Render)
 
@@ -15,14 +15,16 @@ Render → Environment Variables me ye values update karein whenever a new versi
 
 ```env
 APP_NAME=StudyJack
-APP_LATEST_VERSION=1.0.3
-APP_LATEST_BUILD=4
+APP_LATEST_VERSION=1.0.4
+APP_LATEST_BUILD=5
 APP_MIN_SUPPORTED_VERSION=1.0.2
 APP_UPDATE_MANDATORY=false
 APP_UPDATE_CHECK_INTERVAL_SECONDS=300
-APP_UPDATE_TITLE=StudyJack v1.0.3
-APP_UPDATE_NOTES=New professional StudyJack logo|Improved adaptive icon and splash|Smooth UI and auto-update ready
-APP_ANDROID_APK_URL=https://github.com/digenttech/StudyJack/releases/download/v1.0.3/StudyJack_Android_1.0.3.apk
+APP_UPDATE_TITLE=StudyJack v1.0.4
+APP_UPDATE_NOTES=New purple StudyJack logo & branded loader|My Time Table, Days/Rooms/Slots & Coupon Codes|All sections active + dark-mode & mobile fixes
+APP_ANDROID_APK_URL=https://github.com/digenttech/StudyJack/releases/download/v1.0.4/StudyJack_Android_1.0.4.apk
+APP_WINDOWS_EXE_URL=https://github.com/digenttech/StudyJack/releases/download/v1.0.4/StudyJack_Setup_1.0.4.exe
+APP_UPDATE_MANIFEST_URL=https://github.com/digenttech/StudyJack/releases/latest/download/latest.json
 ```
 
 App launch, resume, aur har `APP_UPDATE_CHECK_INTERVAL_SECONDS` par automatically `https://studyjack.onrender.com/api/v1/public/app-update?platform=android|windows` check karta hai.
